@@ -6,14 +6,19 @@ manifest:
   projects:
     - name: zephyr
       remote: zephyrproject-rtos
-      revision: v4.2.0
+      revision: v4.5.1
       # import: true
       import:
         name-allowlist:
           - hal_espressif
           - cmsis
+          - cmsis_6
           - hal_rpi_pico
           - hal_stm32
+          # For the web version only: Wi-Fi needs the encryption, upgrades the bootloader.
+          - mbedtls
+          - tf-psa-crypto
+          - mcuboot
   self:
     path: local
 

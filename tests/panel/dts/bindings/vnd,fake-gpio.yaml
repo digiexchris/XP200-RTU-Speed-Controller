@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: MIT
+description: GPIO controller that the test controls
+compatible: "vnd,fake-gpio"
+include: [gpio-controller.yaml, base.yaml]
+properties:
+  "#gpio-cells":
+    const: 2
+gpio-cells:
+  - pin
+  - flags

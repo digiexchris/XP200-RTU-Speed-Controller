@@ -1,0 +1,44 @@
+# Python packages for the dev container. After editing, regenerate the lock file:
+#   uv pip compile --generate-hashes --python-version 3.12 --python-platform linux \
+#     requirements.in -o requirements.txt
+
+# From Zephyr v4.5.1: scripts/requirements-base.txt and requirements-build-test.txt
+pyelftools>=0.29
+PyYAML>=6.0
+pykwalify
+jsonschema
+canopen
+packaging
+patool>=2.0.0
+psutil>=5.6.6
+pylink-square
+pyserial
+requests>=2.33.0
+semver
+tqdm>=4.67.1
+reuse>=6.3.0
+spdx-python-model>=0.0.5
+anytree
+tabulate
+intelhex
+west>=0.14.0
+colorama
+ply>=3.10
+gcovr>=8.0
+coverage
+pytest>=9.0.3
+mypy
+junitparser>=3.0.0
+python-dotenv>=1.2.2
+
+# From the hal_espressif module that Zephyr v4.5.1 pins
+esptool>=5.3.0
+
+# Static analysis (scripts/analyse.sh), and natsort for twister
+clang-tidy==23.1.8
+cppcheck==1.5.3
+natsort
+
+# Signing the web version of the firmware, from the MCUboot version that Zephyr v4.5.1 pins
+cbor>=1.0.0
+imgtool>=2.2.0

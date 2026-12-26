@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: MIT
+description: Encoder that the test turns
+compatible: "vnd,fake-encoder"
+include: base.yaml

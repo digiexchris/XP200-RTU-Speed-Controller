@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: MIT
+description: Display that the test controls
+compatible: "vnd,fake-display"
+include: base.yaml

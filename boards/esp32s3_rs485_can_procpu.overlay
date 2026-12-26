@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: MIT
+
+// Pins of the panel on the Waveshare ESP32-S3-RS485-CAN, agreed with Chris. Not to be used:
+// GPIO 19 and 20 (USB and its JTAG), and 43, on which the chip sends messages while it
+// boots. GPIO 12 and 13 are free.
+
+/ {
+	zephyr,user {
+		// All contacts connect the pin to ground. The e-stop's is normally closed, so that
+		// a broken wire counts as pressed. The others are normally open.
+		estop-gpios = <&gpio0 4 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>;
+		forward-gpios = <&gpio0 5 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		reverse-gpios = <&gpio0 6 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		jog-forward-gpios = <&gpio0 7 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		// GPIO 44, the header's RXD. It is free because the log goes to USB.
+		jog-reverse-gpios = <&gpio1 12 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		hold-gpios = <&gpio0 14 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		// GPIO 3 selects the JTAG pins at boot, but only in a chip whose eFuse says so.
+		alarm-clear-gpios = <&gpio0 3 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+
+		previous-gear-gpios = <&gpio0 10 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		next-gear-gpios = <&gpio0 11 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+
+		encoder = <&pcnt>;
+		// Only the edges of A are counted: 2 for each full cycle. That is one click of an EC11
+		// with 20 pulses and 20 clicks per turn. With 15 pulses and 30 clicks, use 1.
+		encoder-counts-per-step = <2>;
+
+		display = <&oled>;
+	};
+
+	chosen {
+		zephyr,modbus-serial = &modbus0;
+	};
+};
+
+&pinctrl {
+	pcnt_default: pcnt_default {
+		group1 {
+			pinmux = <PCNT0_CH0SIG_GPIO8>,
+				 <PCNT0_CH0CTRL_GPIO9>;
+			bias-pull-up;
+		};
+	};
+};
+
+// The encoder: A on GPIO 8, B on GPIO 9. Swap them if it counts the wrong way.
+&pcnt {
+	pinctrl-0 = <&pcnt_default>;
+	pinctrl-names = "default";
+	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	unit0@0 {
+		reg = <0>;
+		#address-cells = <1>;
+		#size-cells = <0>;
+		filter = <1023>; // the longest: ignores pulses shorter than 13 us
+
+		channelA@0 {
+			reg = <0>;
+			sig-pos-mode = <2>;
+			sig-neg-mode = <1>;
+			ctrl-h-mode = <0>;
+			ctrl-l-mode = <1>;
+		};
+	};
+};
+
+&i2c0 {
+	clock-frequency = <I2C_BITRATE_FAST>;
+
+	oled: ssd1306@3c {
+		compatible = "solomon,ssd1306";
+		reg = <0x3c>;
+		width = <128>;
+		height = <64>;
+		segment-offset = <0>;
+		page-offset = <0>;
+		display-offset = <0>;
+		multiplex-ratio = <63>;
+		segment-remap;
+		com-invdir;
+		prechargep = <0x22>;
+		// The display thread starts it, so that a missing display can't hold up the boot.
+		zephyr,deferred-init;
+	};
+};

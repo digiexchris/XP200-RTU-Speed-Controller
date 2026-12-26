@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: MIT
+
+// An encoder on two ordinary pins, as on the Raspberry Pi Pico.
+#include <zephyr/dt-bindings/input/input-event-codes.h>
+
+/ {
+	test_encoder: test-encoder {
+		compatible = "gpio-qdec";
+		gpios = <&gpio0 1 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>,
+				<&gpio0 2 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>;
+		steps-per-period = <2>;
+		zephyr,axis = <INPUT_REL_WHEEL>;
+		sample-time-us = <1000>;
+		idle-timeout-ms = <200>;
+	};
+
+	zephyr,user {
+		estop-gpios = <&gpio0 4 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>;
+		forward-gpios = <&gpio0 5 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		reverse-gpios = <&gpio0 6 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		jog-forward-gpios = <&gpio0 7 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		jog-reverse-gpios = <&gpio0 8 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		hold-gpios = <&gpio0 9 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		alarm-clear-gpios = <&gpio0 10 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		encoder = <&test_encoder>;
+		encoder-counts-per-step = <2>;
+	};
+};

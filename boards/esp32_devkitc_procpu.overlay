@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: MIT
+
+// Pins of the panel on Espressif's ESP32-DevKitC. Not to be used: GPIO 0, 2, 12 and 15 (boot
+// settings), 1 and 3 (console), 6-11 (flash), 12-15 (JTAG). GPIO 16 and 17 are only free on
+// boards with a WROOM module: a WROVER module uses them for its PSRAM.
+
+/ {
+	zephyr,user {
+		// All contacts connect the pin to ground. The e-stop's is normally closed, so that
+		// a broken wire counts as pressed. The others are normally open.
+		estop-gpios = <&gpio0 25 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>;
+		forward-gpios = <&gpio0 26 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		reverse-gpios = <&gpio0 27 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		jog-forward-gpios = <&gpio0 18 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		jog-reverse-gpios = <&gpio0 19 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		hold-gpios = <&gpio0 23 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		alarm-clear-gpios = <&gpio0 5 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+
+		// No pins with a pull-up are left for the optional gear buttons. With a resistor of
+		// 10 kilohm from each pin to 3.3 V, they can go on GPIO 34 and 35:
+		// previous-gear-gpios = <&gpio1 2 GPIO_ACTIVE_LOW>;
+		// next-gear-gpios = <&gpio1 3 GPIO_ACTIVE_LOW>;
+
+		encoder = <&pcnt>;
+		// Only the edges of A are counted: 2 for each full cycle. That is one click of an EC11
+		// with 20 pulses and 20 clicks per turn. With 15 pulses and 30 clicks, use 1.
+		encoder-counts-per-step = <2>;
+
+		display = <&oled>;
+	};
+
+	chosen {
+		zephyr,modbus-serial = &myModbus;
+	};
+};
+
+&pinctrl {
+	pcnt_default: pcnt_default {
+		group1 {
+			pinmux = <PCNT0_CH0SIG_GPIO32>,
+				 <PCNT0_CH0CTRL_GPIO33>;
+			bias-pull-up;
+		};
+	};
+};
+
+// The encoder: A on GPIO 32, B on GPIO 33. Swap them if it counts the wrong way.
+&pcnt {
+	pinctrl-0 = <&pcnt_default>;
+	pinctrl-names = "default";
+	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	unit0@0 {
+		reg = <0>;
+		#address-cells = <1>;
+		#size-cells = <0>;
+		filter = <1023>; // the longest: ignores pulses shorter than 13 us
+
+		channelA@0 {
+			reg = <0>;
+			sig-pos-mode = <2>;
+			sig-neg-mode = <1>;
+			ctrl-h-mode = <0>;
+			ctrl-l-mode = <1>;
+		};
+	};
+};
+
+// RS-485. The board's uart2_default puts TX on GPIO 17 and RX on GPIO 16.
+&uart2 {
+	current-speed = <19200>;
+	status = "okay";
+
+	myModbus: myModbus {
+		compatible = "zephyr,modbus-serial";
+		// To the transceiver's DE and /RE. Leave it unconnected if the module switches
+		// direction by itself.
+		de-gpios = <&gpio0 4 GPIO_ACTIVE_HIGH>;
+		status = "okay";
+	};
+};
+
+// The board puts SDA on GPIO 21 and SCL on GPIO 22.
+&i2c0 {
+	clock-frequency = <I2C_BITRATE_FAST>;
+
+	oled: ssd1306@3c {
+		compatible = "solomon,ssd1306";
+		reg = <0x3c>;
+		width = <128>;
+		height = <64>;
+		segment-offset = <0>;
+		page-offset = <0>;
+		display-offset = <0>;
+		multiplex-ratio = <63>;
+		segment-remap;
+		com-invdir;
+		prechargep = <0x22>;
+		// The display thread starts it, so that a missing display can't hold up the boot.
+		zephyr,deferred-init;
+	};
+};
+
+// Off, because the board puts it on the JTAG pins.
+&spi2 {
+	status = "disabled";
+};
+
+// Off, because the board puts it on four of the panel's pins (5, 18, 19 and 23).
+&spi3 {
+	status = "disabled";
+};

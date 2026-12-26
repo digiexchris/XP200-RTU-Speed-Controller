@@ -1,22 +1,44 @@
+// The Modbus port is a pseudo-terminal, whose name is printed at startup
+// ("uart2 connected to pseudotty: /dev/pts/N"). Connect a Modbus server simulator to it.
 / {
-
-
 	uart2: uart2 {
+		compatible = "zephyr,native-pty-uart";
+		current-speed = <0>; // not used, but required
 		status = "okay";
-		compatible = "zephyr,native-tty-uart";
-		current-speed = <115200>;
-		serial-port = "/tmp/ttyS0";
 
 		myModbus: myModbus {
 			compatible = "zephyr,modbus-serial";
 			status = "okay";
-			// uart = <&uart2>;
 		};
 	};
 
+	dummy_display: dummy-display {
+		compatible = "zephyr,dummy-dc";
+		width = <128>;
+		height = <64>;
+	};
 
+	// Emulated pins, all pulled up: the e-stop reads as pressed and the rest as released.
+	zephyr,user {
+		estop-gpios = <&gpio0 4 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>;
+		forward-gpios = <&gpio0 5 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		reverse-gpios = <&gpio0 6 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		jog-forward-gpios = <&gpio0 7 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		jog-reverse-gpios = <&gpio0 15 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		hold-gpios = <&gpio0 14 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		alarm-clear-gpios = <&gpio0 21 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		display = <&dummy_display>;
+	};
 
 	chosen {
 		zephyr,modbus-serial = &myModbus;
 	};
+};
+
+&sdl_dc {
+	status = "disabled";
+};
+
+&input_sdl_touch {
+	status = "disabled";
 };

@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: MIT
+
+// Waveshare ESP32-S3-RS485-CAN: an ESP32-S3R8 with 16 MB of flash and an isolated RS-485
+// transceiver (SP3485EN).
+// Pins from the schematic at https://www.waveshare.com/wiki/ESP32-S3-RS485-CAN
+//
+// Only what is fixed on the board is described here. What is connected to its header (GPIO
+// 3-14, 19, 20, 43 and 44) belongs in the application's overlay.
+//
+// Not described, because nothing uses them yet: the CAN transceiver (TX 15, RX 16) and the
+// PCF85063 clock (SCL 38, SDA 39, interrupt 40).
+
+/dts-v1/;
+
+#include <espressif/esp32s3/esp32s3.dtsi>
+#include <espressif/partitions_0x0_amp_16M.dtsi>
+#include <zephyr/dt-bindings/gpio/gpio.h>
+
+#include "esp32s3_rs485_can-pinctrl.dtsi"
+
+/ {
+	model = "Waveshare ESP32-S3-RS485-CAN PROCPU";
+	compatible = "waveshare,esp32s3-rs485-can", "espressif,esp32s3";
+
+	chosen {
+		zephyr,sram = &sram1;
+		zephyr,flash = &flash0;
+		zephyr,code-partition = &slot0_partition;
+		zephyr,console = &usb_serial;
+		zephyr,shell-uart = &usb_serial;
+	};
+};
+
+&flash0 {
+	reg = <0x0 DT_SIZE_M(16)>;
+	ranges = <0x0 0x0 DT_SIZE_M(16)>;
+};
+
+// The USB-C port is connected to the chip itself, on GPIO 19 and 20.
+&usb_serial {
+	status = "okay";
+};
+
+// Only used by the version with the web page. Its login keys need real random numbers.
+&wifi {
+	status = "okay";
+};
+
+&trng0 {
+	status = "okay";
+};
+
+&gpio0 {
+	status = "okay";
+};
+
+&gpio1 {
+	status = "okay";
+};
+
+// RS-485. The direction pin goes to DE and /RE.
+&uart1 {
+	pinctrl-0 = <&uart1_default>;
+	pinctrl-names = "default";
+	current-speed = <19200>;
+	status = "okay";
+
+	modbus0: modbus0 {
+		compatible = "zephyr,modbus-serial";
+		de-gpios = <&gpio0 21 GPIO_ACTIVE_HIGH>;
+		status = "okay";
+	};
+};
+
+// The small plug next to the USB port: ground, 3.3 V, GPIO 2 and GPIO 1.
+&i2c0 {
+	pinctrl-0 = <&i2c0_default>;
+	pinctrl-names = "default";
+	clock-frequency = <I2C_BITRATE_STANDARD>;
+	status = "okay";
+};

@@ -2,75 +2,98 @@
 	"version": 3,
 	"configurePresets": [
 		{
-			"name": "default",
-			"displayName": "Default Config",
-			"description": "Default build using Ninja generator",
+			"name": "base",
+			"hidden": true,
 			"generator": "Ninja",
-			"binaryDir": "${sourceDir}/build",
+			"binaryDir": "${sourceDir}/build/${presetName}"
+		},
+		{
+			"name": "waveshare",
+			"displayName": "Waveshare ESP32-S3-RS485-CAN",
+			"description": "Firmware for the Waveshare board, without Wi-Fi",
+			"inherits": "base",
 			"cacheVariables": {
-				"CMAKE_BUILD_TYPE": "Debug",
-				"BOARD": "$env{BOARD}",
-				"CMAKE_C_FLAGS_DEBUG": "-O0 -g",
-				"CMAKE_CXX_FLAGS_DEBUG": "-O0 -g"
+				"BOARD": "esp32s3_rs485_can/esp32s3/procpu"
 			}
 		},
 		{
-			"name": "release",
-			"displayName": "Release Config",
-			"description": "Release build using Ninja generator",
-			"generator": "Ninja",
-			"binaryDir": "${sourceDir}/build-release",
+			"name": "esp32s3",
+			"displayName": "ESP32-S3-DevKitC",
+			"description": "Firmware for Espressif's DevKitC, without Wi-Fi",
+			"inherits": "base",
 			"cacheVariables": {
-				"CMAKE_BUILD_TYPE": "Release",
-				"BOARD": "$env{BOARD}"
-			}
-		},
-		{
-			"name": "xtensa sim",
-			"displayName": "xtensa sim Config",
-			"description": "xtensa sim build",
-			"inherits": "default",
-			"cacheVariables": {
-				"BOARD": "qemu_xtensa",
-				"ZEPHYR_TOOLCHAIN_VARIANT": "zephyr"
-			}
-		},
-		{
-			"name": "rpi-pico",
-			"displayName": "Raspberry Pi Pico Config",
-			"description": "Raspberry Pi Pico build",
-			"inherits": "default",
-			"cacheVariables": {
-				"BOARD": "rpi_pico"
+				"BOARD": "esp32s3_devkitc/esp32s3/procpu"
 			}
 		},
 		{
 			"name": "esp32",
-			"displayName": "ESP32 Config",
-			"description": "ESP32 build",
-			"inherits": "default",
+			"displayName": "ESP32-DevKitC",
+			"description": "Firmware for Espressif's plain ESP32 board, without Wi-Fi",
+			"inherits": "base",
 			"cacheVariables": {
 				"BOARD": "esp32_devkitc/esp32/procpu"
 			}
 		},
 		{
-			"name": "esp32s3",
-			"displayName": "ESP32S3 Config",
-			"description": "ESP32S3 build",
-			"inherits": "default",
+			"name": "rpi_pico",
+			"displayName": "Raspberry Pi Pico (RP2040)",
+			"description": "Firmware for the Pico, with the log and console on its USB port",
+			"inherits": "base",
 			"cacheVariables": {
-				"BOARD": "esp32s3_devkitc/esp32s3/procpu"
+				"BOARD": "rpi_pico",
+				"SNIPPET": "cdc-acm-console"
+			}
+		},
+		{
+			"name": "native_sim",
+			"displayName": "This computer",
+			"description": "The firmware as a Linux program, without the web page",
+			"inherits": "base",
+			"cacheVariables": {
+				"BOARD": "native_sim"
+			}
+		},
+		{
+			"name": "web_native_sim",
+			"displayName": "This computer, with the web page",
+			"description": "The same as scripts/buildweb.sh without a board",
+			"inherits": "native_sim",
+			"cacheVariables": {
+				"EXTRA_CONF_FILE": "web/web.conf;web/native_sim.conf",
+				"EXTRA_DTC_OVERLAY_FILE": "web/native_sim.overlay"
 			}
 		}
 	],
 	"buildPresets": [
 		{
-			"name": "default",
-			"configurePreset": "default"
+			"name": "waveshare",
+			"displayName": "Waveshare ESP32-S3-RS485-CAN",
+			"configurePreset": "waveshare"
 		},
 		{
-			"name": "release",
-			"configurePreset": "release"
+			"name": "esp32s3",
+			"displayName": "ESP32-S3-DevKitC",
+			"configurePreset": "esp32s3"
+		},
+		{
+			"name": "esp32",
+			"displayName": "ESP32-DevKitC",
+			"configurePreset": "esp32"
+		},
+		{
+			"name": "rpi_pico",
+			"displayName": "Raspberry Pi Pico (RP2040)",
+			"configurePreset": "rpi_pico"
+		},
+		{
+			"name": "native_sim",
+			"displayName": "This computer",
+			"configurePreset": "native_sim"
+		},
+		{
+			"name": "web_native_sim",
+			"displayName": "This computer, with the web page",
+			"configurePreset": "web_native_sim"
 		}
 	]
 }

@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: MIT
+
+rsource "../../../src/web/Kconfig"
+source "Kconfig.zephyr"

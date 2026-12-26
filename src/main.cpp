@@ -1,124 +1,84 @@
-/*
- * Copyright (c) 2016 Open-RnD Sp. z o.o.
- * Copyright (c) 2020 Nordic Semiconductor ASA
- *
- * SPDX-License-Identifier: Apache-2.0
- */
+// SPDX-License-Identifier: MIT
 
-#include <inttypes.h>
+#include "display/displaytask.hpp"
+#include "modbus/modbusprotocol.hpp"
+#include "panel/gpiopanel.hpp"
+#include "service/drivetask.hpp"
+#include "service/flashstore.hpp"
+#include "service/port.hpp"
+#include "service/station.hpp"
+#if defined(CONFIG_SHELL)
+#include "service/console.hpp"
+#endif
+#if defined(CONFIG_PANEL_WEB)
+#include "web/webtask.hpp"
+#endif
+
 #include <zephyr/device.h>
-
 #include <zephyr/kernel.h>
-#include <zephyr/modbus/modbus.h>
-#include <zephyr/sys/printk.h>
-#include <zephyr/sys/util.h>
-
-#include "modbus/modbus.hpp"
-#include "ui/buttons.hpp"
-
 #include <zephyr/logging/log.h>
 
-LOG_MODULE_REGISTER(main, LOG_LEVEL_DBG);
+LOG_MODULE_REGISTER(panel, LOG_LEVEL_INF);
 
-#define SLEEP_TIME_MS 1
-
-// const struct device *uart0 = DEVICE_DT_GET(DT_NODELABEL(uart0));
-
-#define MODBUS_NODE DT_CHOSEN(zephyr_modbus_serial)
-#define MODBUS_UART_NODE DT_PARENT(MODBUS_NODE)
-#define MODBUS_UART_SPEED DT_PROP(MODBUS_UART_NODE, current_speed)
-
-const XP200RTU *modbusClient = nullptr;
-
-const Buttons *buttons = nullptr;
-
-int main(void)
+namespace
 {
+	constexpr std::int32_t passTimeMs{10};
 
-	const char *modbusInterfaceName = DEVICE_DT_NAME(MODBUS_NODE);
-	modbusClient = new XP200RTU(modbusInterfaceName, MODBUS_UART_SPEED);
-	// uint16_t holding_reg[8] = {'H', 'e', 'l', 'l', 'o'};
-	// const uint8_t coil_qty = 3;
-	// uint8_t coil[1] = {0};
-	// const int32_t sleep = 250;
-	// static uint8_t node = 1;
-	// int err;
+	Spindle::DisplayTask displayTask{DEVICE_DT_GET(DT_PHANDLE(DT_PATH(zephyr_user), display))};
+	Spindle::Port port{};
+	Spindle::ModbusProtocol protocol{DEVICE_DT_NAME(DT_CHOSEN(zephyr_modbus_serial))};
+	Spindle::DriveTask driveTask{protocol, port.GetMessages()};
+	Spindle::FlashStore changeStore{};
+#if defined(CONFIG_PANEL_WEB)
+	Spindle::WebTask webTask{port};
+#endif
+}
 
-	// err = modbus_write_holding_regs(client_iface, node, 0, holding_reg,
-	//                                 ARRAY_SIZE(holding_reg));
-	// if (err != 0)
-	// {
-	//     LOG_ERR("FC16 failed with %d", err);
-	//     return 0;
-	// }
+// The control thread. It reads the panel and decides what the drive should do. The drive's
+// thread makes the drive do it, and is the only one that uses Modbus.
+int main()
+{
+	// First of all, because this disables the drive.
+	driveTask.Start();
+	displayTask.Start();
 
-	// err = modbus_read_holding_regs(client_iface, node, 0, holding_reg,
-	//                                ARRAY_SIZE(holding_reg));
-	// if (err != 0)
-	// {
-	//     LOG_ERR("FC03 failed with %d", err);
-	//     return 0;
-	// }
-
-	// LOG_HEXDUMP_INF(holding_reg, sizeof(holding_reg),
-	//                 "WR|RD holding register:");
-
-	buttons = Buttons::GetInstance();
-
-	while (42)
+	Spindle::GpioPanel gpioPanel{};
+	if (!gpioPanel.Init())
 	{
-		// uint16_t addr = 0;
+		LOG_ERR("The panel can't be used, so the e-stop counts as pressed");
+	}
 
-		// err = modbus_read_coils(client_iface, node, 0, coil, coil_qty);
-		// if (err != 0)
-		// {
-		//     LOG_ERR("FC01 failed with %d", err);
-		//     return 0;
-		// }
+	const Spindle::Gears noGears;
+	// Large, so not on the stack.
+	static Spindle::Station station{driveTask, port, changeStore, noGears, Spindle::GpioPanel::GetCountsPerStep()};
+#if defined(CONFIG_SHELL)
+	Spindle::StartConsole(port);
+#endif
+#if defined(CONFIG_PANEL_WEB)
+	webTask.Start();
+#endif
 
-		// LOG_INF("Coils state 0x%02x", coil[0]);
+	Spindle::State state{Spindle::State::Interlocked};
+	std::int64_t last{k_uptime_get()};
 
-		// err = modbus_write_coil(client_iface, node, addr++, true);
-		// if (err != 0)
-		// {
-		//     LOG_ERR("FC05 failed with %d", err);
-		//     return 0;
-		// }
+	while (true)
+	{
+#if defined(CONFIG_SHELL)
+		if (Spindle::IsConsoleActive())
+		{
+			port.NoteConsole();
+		}
+#endif
+		// k_uptime_delta also sets last to the time now.
+		const std::uint32_t elapsedMs{static_cast<std::uint32_t>(k_uptime_delta(&last))};
+		const Spindle::View view{station.Step(gpioPanel.Read(), elapsedMs)};
+		displayTask.Publish(view);
 
-		// k_msleep(sleep);
-		// err = modbus_write_coil(client_iface, node, addr++, true);
-		// if (err != 0)
-		// {
-		//     LOG_ERR("FC05 failed with %d", err);
-		//     return 0;
-		// }
-
-		// k_msleep(sleep);
-		// err = modbus_write_coil(client_iface, node, addr++, true);
-		// if (err != 0)
-		// {
-		//     LOG_ERR("FC05 failed with %d", err);
-		//     return 0;
-		// }
-
-		k_msleep(500);
-		// int err = modbus_read_coils(client_iface, node, 0, coil, coil_qty);
-		// if (err != 0)
-		// {
-		//     LOG_ERR("FC01 failed with %d", err);
-		//     return 0;
-		// }
-
-		// LOG_INF("Coils state 0x%02x", coil[0]);
-
-		// coil[0] = 0;
-		// err = modbus_write_coils(client_iface, node, 0, coil, coil_qty);
-		// if (err != 0)
-		// {
-		//     LOG_ERR("FC15 failed with %d", err);
-		//     return 0;
-		// }
-
-		// k_msleep(sleep);
+		if (view.myState != state)
+		{
+			state = view.myState;
+			LOG_INF("%s", Spindle::GetName(state).data());
+		}
+		static_cast<void>(k_msleep(passTimeMs));
 	}
 }

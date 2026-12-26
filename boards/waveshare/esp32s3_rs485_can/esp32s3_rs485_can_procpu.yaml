@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MIT
+
+identifier: esp32s3_rs485_can/esp32s3/procpu
+name: ESP32-S3-RS485-CAN PROCPU
+vendor: waveshare
+type: mcu
+arch: xtensa
+toolchain:
+  - zephyr
+supported:
+  - gpio
+  - i2c
+  - uart

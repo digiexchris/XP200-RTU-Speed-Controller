@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: MIT
+
+// Two emulated serial ports. src/link.c connects them.
+/ {
+	panel_uart: panel-uart {
+		compatible = "zephyr,uart-emul";
+		current-speed = <19200>;
+		rx-fifo-size = <256>;
+		tx-fifo-size = <256>;
+		status = "okay";
+
+		panel_modbus: panel-modbus {
+			compatible = "zephyr,modbus-serial";
+			status = "okay";
+		};
+	};
+
+	drive_uart: drive-uart {
+		compatible = "zephyr,uart-emul";
+		current-speed = <19200>;
+		rx-fifo-size = <256>;
+		tx-fifo-size = <256>;
+		status = "okay";
+
+		drive_modbus: drive-modbus {
+			compatible = "zephyr,modbus-serial";
+			status = "okay";
+		};
+	};
+};

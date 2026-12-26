@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 680" font-family="Helvetica, Arial, DejaVu Sans, sans-serif" role="img" aria-label="RS-485 from the controller to pins 4, 5 and 7/8 of the drive's CN1, and the e-stop's two normally-closed contacts: one from CN2 pin 9 to 0 V, one to the controller">
+<title>Wiring the controller and the e-stop to the XP200 drive</title>
+<rect width="1000" height="680" fill="#ffffff"/>
+<rect x="30" y="40" width="220" height="610" rx="4" fill="#f4f6f8" stroke="#1a1a1a" stroke-width="2"/>
+<text x="140" y="64" font-size="17" text-anchor="middle" fill="#1a1a1a" font-weight="bold">Controller</text>
+<rect x="690" y="40" width="280" height="610" rx="4" fill="#f4f6f8" stroke="#1a1a1a" stroke-width="2"/>
+<text x="830" y="64" font-size="17" text-anchor="middle" fill="#1a1a1a" font-weight="bold">XP200 drive</text>
+<text x="45" y="130" font-size="12" text-anchor="start" fill="#767676">RS-485 module, or the</text>
+<text x="45" y="146" font-size="12" text-anchor="start" fill="#767676">terminals of the Waveshare</text>
+<text x="700" y="90" font-size="14" text-anchor="start" fill="#1a1a1a" font-weight="bold">CN1 (RJ45)</text>
+<rect x="690" y="98" width="96" height="192" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="2"/>
+<text x="700" y="115" font-size="13" text-anchor="start" fill="#767676">1</text>
+<text x="720" y="115" font-size="12" text-anchor="start" fill="#767676">not used</text>
+<text x="700" y="139" font-size="13" text-anchor="start" fill="#767676">2</text>
+<text x="720" y="139" font-size="12" text-anchor="start" fill="#767676">not used</text>
+<polyline points="690,122 786,122" fill="none" stroke="#c9ced4" stroke-width="1"/>
+<text x="700" y="163" font-size="13" text-anchor="start" fill="#767676">3</text>
+<text x="720" y="163" font-size="12" text-anchor="start" fill="#767676">not used</text>
+<polyline points="690,146 786,146" fill="none" stroke="#c9ced4" stroke-width="1"/>
+<text x="700" y="187" font-size="13" text-anchor="start" fill="#1a1a1a" font-weight="bold">4</text>
+<text x="720" y="187" font-size="12" text-anchor="start" fill="#1a1a1a">485 A</text>
+<polyline points="690,170 786,170" fill="none" stroke="#c9ced4" stroke-width="1"/>
+<text x="700" y="211" font-size="13" text-anchor="start" fill="#1a1a1a" font-weight="bold">5</text>
+<text x="720" y="211" font-size="12" text-anchor="start" fill="#1a1a1a">485 B</text>
+<polyline points="690,194 786,194" fill="none" stroke="#c9ced4" stroke-width="1"/>
+<text x="700" y="235" font-size="13" text-anchor="start" fill="#767676">6</text>
+<text x="720" y="235" font-size="12" text-anchor="start" fill="#767676">not used</text>
+<polyline points="690,218 786,218" fill="none" stroke="#c9ced4" stroke-width="1"/>
+<text x="700" y="259" font-size="13" text-anchor="start" fill="#1a1a1a" font-weight="bold">7</text>
+<text x="720" y="259" font-size="12" text-anchor="start" fill="#1a1a1a">Ground</text>
+<polyline points="690,242 786,242" fill="none" stroke="#c9ced4" stroke-width="1"/>
+<text x="700" y="283" font-size="13" text-anchor="start" fill="#1a1a1a" font-weight="bold">8</text>
+<text x="720" y="283" font-size="12" text-anchor="start" fill="#1a1a1a">Ground</text>
+<polyline points="690,266 786,266" fill="none" stroke="#c9ced4" stroke-width="1"/>
+<text x="236" y="187" font-size="13" text-anchor="end" fill="#1a1a1a" font-weight="bold">A or A+</text>
+<text x="236" y="211" font-size="13" text-anchor="end" fill="#1a1a1a" font-weight="bold">B or B-</text>
+<text x="236" y="259" font-size="13" text-anchor="end" fill="#1a1a1a" font-weight="bold">GND</text>
+<text x="236" y="276" font-size="11" text-anchor="end" fill="#767676">(Waveshare: no terminal)</text>
+<polyline points="250,182 690,182" fill="none" stroke="#1f5fbf" stroke-width="3"/>
+<polyline points="250,206 690,206" fill="none" stroke="#1f5fbf" stroke-width="3"/>
+<polyline points="250,206 690,206" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-dasharray="9 7"/>
+<polyline points="250,254 690,254" fill="none" stroke="#8a5a2b" stroke-width="3"/>
+<polyline points="250,254 690,254" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-dasharray="9 7"/>
+<polyline points="330,254 330,278 690,278" fill="none" stroke="#8a5a2b" stroke-width="3"/>
+<circle cx="330" cy="254" r="4" fill="#8a5a2b"/>
+<text x="470" y="173" font-size="12" text-anchor="middle" fill="#1f5fbf">blue</text>
+<text x="470" y="223" font-size="12" text-anchor="middle" fill="#1f5fbf">white/blue</text>
+<text x="560" y="247" font-size="12" text-anchor="middle" fill="#8a5a2b">white/brown</text>
+<text x="560" y="295" font-size="12" text-anchor="middle" fill="#8a5a2b">brown</text>
+<ellipse cx="390" cy="194.0" rx="9" ry="22" fill="none" stroke="#767676" stroke-width="1.5"/>
+<text x="390" y="166" font-size="12" text-anchor="middle" fill="#767676">one twisted pair</text>
+<text x="470" y="98" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="bold">Network cable, wire colours by T568A or T568B</text>
+<rect x="842" y="122" width="76" height="144" rx="4" fill="#dfe3e8" stroke="#1a1a1a" stroke-width="2"/>
+<path d="M842 152h-12v84h12z" fill="#dfe3e8" stroke="#1a1a1a" stroke-width="2"/>
+<polyline points="894,136.0 918,136.0" fill="none" stroke="#8f969e" stroke-width="2"/>
+<text x="926" y="140.0" font-size="11" text-anchor="start" fill="#767676">1</text>
+<polyline points="894,152.5 918,152.5" fill="none" stroke="#8f969e" stroke-width="2"/>
+<text x="926" y="156.5" font-size="11" text-anchor="start" fill="#767676">2</text>
+<polyline points="894,169.0 918,169.0" fill="none" stroke="#8f969e" stroke-width="2"/>
+<text x="926" y="173.0" font-size="11" text-anchor="start" fill="#767676">3</text>
+<polyline points="894,185.5 918,185.5" fill="none" stroke="#1f5fbf" stroke-width="4"/>
+<text x="926" y="189.5" font-size="11" text-anchor="start" fill="#1a1a1a" font-weight="bold">4</text>
+<polyline points="894,202.0 918,202.0" fill="none" stroke="#1f5fbf" stroke-width="4"/>
+<text x="926" y="206.0" font-size="11" text-anchor="start" fill="#1a1a1a" font-weight="bold">5</text>
+<polyline points="894,218.5 918,218.5" fill="none" stroke="#8f969e" stroke-width="2"/>
+<text x="926" y="222.5" font-size="11" text-anchor="start" fill="#767676">6</text>
+<polyline points="894,235.0 918,235.0" fill="none" stroke="#8a5a2b" stroke-width="4"/>
+<text x="926" y="239.0" font-size="11" text-anchor="start" fill="#1a1a1a" font-weight="bold">7</text>
+<polyline points="894,251.5 918,251.5" fill="none" stroke="#8a5a2b" stroke-width="4"/>
+<text x="926" y="255.5" font-size="11" text-anchor="start" fill="#1a1a1a" font-weight="bold">8</text>
+<text x="880" y="288" font-size="11" text-anchor="middle" fill="#767676">The socket from the front:</text>
+<text x="880" y="303" font-size="11" text-anchor="middle" fill="#767676">latch left, pin 1 on top</text>
+<polyline points="30,335 250,335" fill="none" stroke="#c9ced4" stroke-width="1"/>
+<polyline points="690,335 970,335" fill="none" stroke="#c9ced4" stroke-width="1"/>
+<text x="700" y="398" font-size="14" text-anchor="start" fill="#1a1a1a" font-weight="bold">CN2 (44 pins)</text>
+<rect x="690" y="410" width="96" height="96" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="2"/>
+<polyline points="690,458 786,458" fill="none" stroke="#c9ced4" stroke-width="1"/>
+<text x="700" y="439" font-size="13" text-anchor="start" fill="#1a1a1a" font-weight="bold">11</text>
+<text x="724" y="439" font-size="12" text-anchor="start" fill="#1a1a1a">COM+</text>
+<text x="700" y="487" font-size="13" text-anchor="start" fill="#1a1a1a" font-weight="bold">9</text>
+<text x="724" y="487" font-size="12" text-anchor="start" fill="#1a1a1a">DI1</text>
+<text x="800" y="478" font-size="12" text-anchor="start" fill="#1a1a1a">Pr100 = -15:</text>
+<text x="800" y="494" font-size="12" text-anchor="start" fill="#1a1a1a">an open circuit</text>
+<text x="800" y="510" font-size="12" text-anchor="start" fill="#1a1a1a">means e-stop</text>
+<rect x="300" y="395" width="130" height="125" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="2"/>
+<text x="312" y="418" font-size="13" text-anchor="start" fill="#1a1a1a" font-weight="bold">24 V DC</text>
+<text x="312" y="434" font-size="13" text-anchor="start" fill="#1a1a1a" font-weight="bold">supply</text>
+<text x="312" y="510" font-size="11" text-anchor="start" fill="#767676">12-24 V is allowed</text>
+<text x="422" y="439" font-size="17" text-anchor="end" fill="#c0261c" font-weight="bold">+</text>
+<text x="422" y="487" font-size="13" text-anchor="end" fill="#1a1a1a" font-weight="bold">0 V</text>
+<polyline points="430,434 690,434" fill="none" stroke="#c0261c" stroke-width="3"/>
+<rect x="490" y="452" width="150" height="146" rx="4" fill="none" stroke="#767676" stroke-width="1.5" stroke-dasharray="6 5"/>
+<polyline points="524,488 606,488" fill="none" stroke="#1a1a1a" stroke-width="3"/>
+<circle cx="535" cy="482" r="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="2"/>
+<circle cx="595" cy="482" r="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="2"/>
+<text x="565" y="472" font-size="12" text-anchor="middle" fill="#1a1a1a">contact 1</text>
+<polyline points="524,568 606,568" fill="none" stroke="#1a1a1a" stroke-width="3"/>
+<circle cx="535" cy="562" r="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="2"/>
+<circle cx="595" cy="562" r="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="2"/>
+<text x="565" y="552" font-size="12" text-anchor="middle" fill="#1a1a1a">contact 2</text>
+<polyline points="565,490 565,540" fill="none" stroke="#767676" stroke-width="1.5" stroke-dasharray="4 4"/>
+<polyline points="430,482 531,482" fill="none" stroke="#1a1a1a" stroke-width="2"/>
+<polyline points="599,482 690,482" fill="none" stroke="#1a1a1a" stroke-width="2"/>
+<text x="236" y="567" font-size="13" text-anchor="end" fill="#1a1a1a" font-weight="bold">E-stop pin</text>
+<text x="236" y="629" font-size="13" text-anchor="end" fill="#1a1a1a" font-weight="bold">GND</text>
+<polyline points="250,562 531,562" fill="none" stroke="#1a1a1a" stroke-width="2"/>
+<polyline points="599,562 662,562 662,624 250,624" fill="none" stroke="#1a1a1a" stroke-width="2"/>
+<text x="470" y="642" font-size="12" text-anchor="middle" fill="#767676">E-stop button: latching, two normally-closed contacts.</text>
+<text x="470" y="658" font-size="12" text-anchor="middle" fill="#767676">Drawn released; pressing it opens both.</text>
+</svg>

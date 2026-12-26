@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+
+config PANEL_WEB
+	bool "Web interface"
+	select HTTP_SERVER
+	select HTTP_SERVER_CAPTURE_HEADERS
+	select SETTINGS
+	select REBOOT
+	help
+	  A web page to set up the drive and the panel, and to look at the log. It can't
+	  start the motor. Build it with scripts/buildweb.sh, which also sets what this
+	  needs.
+
+config PANEL_WEB_PORT
+	int "TCP port of the web page"
+	depends on PANEL_WEB
+	default 80

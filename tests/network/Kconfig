@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: MIT
+
+config FAKE_WIFI
+	def_bool y
+	select WIFI_USE_NATIVE_NETWORKING
+
+source "Kconfig.zephyr"

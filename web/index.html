@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MIT -->
+<!-- scripts/buildpage.py puts style.css, parameters.json, panel.js and page.js in here. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spindle panel</title>
+<link rel="icon" href="data:,">
+<style>/*{style.css}*/</style>
+</head>
+<body>
+<form id="login" hidden>
+  <h1>Spindle panel</h1>
+  <label>Password <input id="login-password" type="password" autocomplete="current-password" required></label>
+  <button class="main">Log in</button>
+  <p class="problem" id="login-problem" role="alert"></p>
+</form>
+
+<form id="first" hidden>
+  <h1>Choose your own password</h1>
+  <p>Everyone knows the standard password. Until you change it, this page only shows things.</p>
+  <label>New password, at least 8 characters <input id="first-password" type="password" autocomplete="new-password" minlength="8" maxlength="63" required></label>
+  <label>Again <input id="first-again" type="password" autocomplete="new-password" required></label>
+  <button class="main">Change password</button>
+  <button type="button" id="first-later">Not now, just look</button>
+  <p class="problem" id="first-problem" role="alert"></p>
+</form>
+
+<div id="app" hidden>
+  <header>
+    <strong id="state-name"></strong>
+    <span id="state-speed"></span>
+    <span id="state-mode"></span>
+  </header>
+  <nav role="tablist">
+    <button role="tab" data-tab="status">Status</button>
+    <button role="tab" data-tab="parameters">Parameters</button>
+    <button role="tab" data-tab="gears">Gears</button>
+    <button role="tab" data-tab="log">Log</button>
+    <button role="tab" data-tab="commands">Commands</button>
+    <button role="tab" data-tab="settings">Settings</button>
+  </nav>
+  <p class="problem" id="problem" role="alert"></p>
+  <main>
+  <div id="restart-drive" class="notice" role="status" hidden>
+    <h2>Switch the drive off and on again</h2>
+    <p>It only uses some of its new parameters after that. The motor can't run until then. This message goes away by itself.</p>
+    <button id="restart-drive-done">It is still here, but I have done that</button>
+  </div>
+  <div id="unfinished" class="notice" role="status" hidden>
+    <h2>The drive doesn't have all of its new parameters</h2>
+    <p>The motor can't run until you decide what to do.</p>
+    <table><thead><tr><th>Parameter</th><th>Config</th><th>Drive</th></tr></thead><tbody id="unfinished-list"></tbody></table>
+    <div class="tools">
+      <button id="unfinished-retry" class="main">Try again</button>
+      <button id="unfinished-undo">Undo</button>
+      <button id="unfinished-keep">Keep the drive's values</button>
+    </div>
+    <p class="note">Undo gives the drive the values that it had before.</p>
+  </div>
+
+  <section id="status">
+    <div class="readout"><b id="speed">0</b> rpm</div>
+    <p class="center" id="selected"></p>
+    <div class="row four" id="gear-row">
+      <button id="gear-previous" aria-label="Previous gear">&lsaquo;</button><span id="gear" class="wide center"></span><button id="gear-next" aria-label="Next gear">&rsaquo;</button>
+    </div>
+    <p class="note">This page only shows and changes settings. The motor is started and stopped at the panel itself.</p>
+  </section>
+
+  <section id="parameters">
+    <div class="tools">
+      <input id="filter" type="search" placeholder="Search by name or number" aria-label="Search">
+      <label class="check"><input type="checkbox" id="only-speed" checked> Only what matters in speed mode</label>
+      <label class="check"><input type="checkbox" id="only-changed"> Only changed</label>
+    </div>
+    <div class="tools">
+      <button id="read">Read from the drive</button>
+      <button id="download">Download CSV</button>
+      <button id="upload">Upload CSV</button>
+      <input type="file" id="upload-file" accept=".csv,text/csv,text/plain" hidden>
+    </div>
+    <p id="parameters-note" class="note" role="status"></p>
+    <ul id="import-problems" class="problem"></ul>
+    <div id="list"></div>
+    <div id="save-bar" hidden>
+      <span id="change-count"></span>
+      <button id="discard">Undo all</button>
+      <button id="review" class="main">Review and save</button>
+    </div>
+  </section>
+
+  <section id="gears">
+    <p class="note">Gears only change the speeds shown here and on the display, never what the motor does. A gear of 1 : 4 turns the spindle once for 4 turns of its input.</p>
+    <h2>Always there, such as a belt</h2>
+    <div class="gear-line"><input id="reduction-output" type="number" min="1" max="1000" aria-label="Turns out"> : <input id="reduction-input" type="number" min="1" max="1000" aria-label="Turns in"></div>
+    <h2>Gearbox</h2>
+    <div id="gear-list"></div>
+    <div class="tools"><button id="gear-add">Add a gear</button><button id="gear-save" class="main">Save</button></div>
+    <p id="gears-note" class="note" role="status"></p>
+  </section>
+
+  <section id="log">
+    <div class="tools"><label class="check"><input type="checkbox" id="log-follow" checked> Follow</label><button id="log-download">Download</button></div>
+    <pre id="log-text"></pre>
+  </section>
+
+  <section id="commands">
+    <div class="tools" id="command-buttons">
+      <button data-command="status">Drive's status</button><button data-command="inputs">Contacts</button><button data-command="link">Test the link</button>
+      <button data-command="check">Check the settings</button><button data-command="params">All parameters</button><button data-command="help">Help</button>
+    </div>
+    <form class="tools" id="command-form"><input id="command" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="such as: read 75" aria-label="Command"><button>Send</button></form>
+    <pre id="command-text"></pre>
+  </section>
+
+  <section id="settings">
+    <form id="network-form">
+      <h2>Wi-Fi</h2>
+      <p id="network-now" class="note"></p>
+      <label>Network's name <input id="network-name" maxlength="32" autocapitalize="off" autocomplete="off" required></label>
+      <label>Its password <input id="network-password" type="password" autocomplete="off" maxlength="63"></label>
+      <div class="tools"><button class="main">Join after a restart</button><button type="button" id="network-none">Use the panel's own network</button></div>
+    </form>
+    <form id="access-form">
+      <h2>Password of the panel's own network</h2>
+      <p class="note">The network is called XP200-panel. The standard password is the same as this page's, so change it too.</p>
+      <label>New password, 8 to 63 characters <input id="access-password" type="password" autocomplete="new-password" minlength="8" maxlength="63" required></label>
+      <button class="main">Change after a restart</button>
+    </form>
+    <form id="password-form">
+      <h2>Password of this page</h2>
+      <label>Old password <input id="password-old" type="password" autocomplete="current-password" required></label>
+      <label>New password, 8 to 63 characters <input id="password-new" type="password" autocomplete="new-password" minlength="8" maxlength="63" required></label>
+      <label>Again <input id="password-again" type="password" autocomplete="new-password" required></label>
+      <button class="main">Change</button>
+    </form>
+    <form id="firmware-form">
+      <h2>Firmware</h2>
+      <p id="version" class="note"></p>
+      <label>New firmware, spindle-panel-….bin <input type="file" id="firmware-file" accept=".bin" required></label>
+      <button class="main">Install</button>
+      <progress id="firmware-progress" max="1" value="0" hidden></progress>
+      <p id="firmware-note" class="note" role="status">The motor can't run meanwhile. Log in again afterwards: that is how the panel knows that the new firmware works. Otherwise it goes back to the old one at the next restart.</p>
+    </form>
+    <div class="tools"><button id="restart">Restart the panel</button><button id="logout">Log out</button></div>
+  </section>
+  </main>
+</div>
+
+<dialog id="dialog"><h2 id="dialog-title"></h2><div id="dialog-body"></div><div class="tools"><button id="dialog-cancel">Cancel</button><button id="dialog-ok" class="main"></button></div></dialog>
+<script>"use strict"; const parameters = /*{parameters.json}*/[];</script>
+<script>/*{panel.js}*/</script>
+<script>/*{page.js}*/</script>
+</body>
+</html>

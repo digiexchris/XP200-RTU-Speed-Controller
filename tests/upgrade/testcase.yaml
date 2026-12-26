@@ -1,0 +1,9 @@
+tests:
+  xp200.upgrade:
+    platform_allow:
+      - native_sim
+    integration_platforms:
+      - native_sim
+    modules:
+      - mcuboot
+    tags: upgrade

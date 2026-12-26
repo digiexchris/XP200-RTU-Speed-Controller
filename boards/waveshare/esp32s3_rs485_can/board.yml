@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+
+board:
+  name: esp32s3_rs485_can
+  full_name: ESP32-S3-RS485-CAN
+  vendor: waveshare
+  socs:
+    - name: esp32s3

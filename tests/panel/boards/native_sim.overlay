@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: MIT
+
+// The same pins as the ESP32-S3's, on a GPIO controller and encoder from src/fakes.c.
+/ {
+	test_gpio: test-gpio {
+		compatible = "vnd,fake-gpio";
+		gpio-controller;
+		#gpio-cells = <2>;
+	};
+
+	test_encoder: test-encoder {
+		compatible = "vnd,fake-encoder";
+	};
+
+	zephyr,user {
+		estop-gpios = <&test_gpio 4 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>;
+		forward-gpios = <&test_gpio 5 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		reverse-gpios = <&test_gpio 6 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		jog-forward-gpios = <&test_gpio 7 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		jog-reverse-gpios = <&test_gpio 15 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		hold-gpios = <&test_gpio 14 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		alarm-clear-gpios = <&test_gpio 21 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		previous-gear-gpios = <&test_gpio 10 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		next-gear-gpios = <&test_gpio 11 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		encoder = <&test_encoder>;
+		encoder-counts-per-step = <2>;
+	};
+};

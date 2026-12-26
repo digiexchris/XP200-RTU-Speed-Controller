@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: MIT
+
+mainmenu "Spindle panel"
+
+rsource "src/web/Kconfig"
+
+source "Kconfig.zephyr"

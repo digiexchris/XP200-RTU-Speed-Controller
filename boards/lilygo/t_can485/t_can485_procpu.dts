@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: MIT
+
+// LilyGO T-CAN485: an ESP32 with 4 MB of flash and an RS-485 transceiver.
+// Pins from https://github.com/Xinyuan-LilyGO/T-CAN485
+//
+// Only what is fixed on the board is described here. What is connected to its header (GPIO
+// 5, 12, 18, 25, 32, 33, 34 and 35) belongs in the application's overlay.
+//
+// Not described, because nothing uses them yet: the CAN transceiver (TX 27, RX 26, SE 23),
+// the RGB LED (4) and the SD card (MISO 2, MOSI 15, SCLK 14, CS 13).
+
+/dts-v1/;
+
+#include <espressif/esp32/esp32.dtsi>
+#include <espressif/partitions_0x1000_amp_4M.dtsi>
+#include <zephyr/dt-bindings/gpio/gpio.h>
+
+#include "t_can485-pinctrl.dtsi"
+
+/ {
+	model = "LilyGO T-CAN485 PROCPU";
+	compatible = "lilygo,t-can485", "espressif,esp32";
+
+	chosen {
+		zephyr,sram = &sram1;
+		zephyr,flash = &flash0;
+		zephyr,code-partition = &slot0_partition;
+		zephyr,console = &uart0;
+		zephyr,shell-uart = &uart0;
+	};
+};
+
+&flash0 {
+	reg = <0x0 DT_SIZE_M(4)>;
+	ranges = <0x0 0x0 DT_SIZE_M(4)>;
+};
+
+&uart0 {
+	pinctrl-0 = <&uart0_default>;
+	pinctrl-names = "default";
+	current-speed = <115200>;
+	status = "okay";
+};
+
+&gpio0 {
+	status = "okay";
+
+	// The RS-485 transceiver (MAX13487E) needs three pins held high. It has a 5 V supply of
+	// its own.
+	rs485-supply-hog {
+		gpio-hog;
+		gpios = <16 GPIO_ACTIVE_HIGH>;
+		output-high;
+	};
+
+	// Low shuts the transceiver down. LilyGO's README says GPIO 9, but that pin belongs to
+	// the flash; their example and pin map say 19.
+	rs485-enable-hog {
+		gpio-hog;
+		gpios = <19 GPIO_ACTIVE_HIGH>;
+		output-high;
+	};
+
+	// High lets the transceiver switch direction by itself. Low would keep the receiver on
+	// while sending, so that every message is echoed.
+	rs485-auto-direction-hog {
+		gpio-hog;
+		gpios = <17 GPIO_ACTIVE_HIGH>;
+		output-high;
+	};
+};
+
+// RS-485. There is no direction pin: the transceiver switches by itself.
+&uart1 {
+	pinctrl-0 = <&uart1_default>;
+	pinctrl-names = "default";
+	current-speed = <19200>;
+	status = "okay";
+
+	modbus0: modbus0 {
+		compatible = "zephyr,modbus-serial";
+		status = "okay";
+	};
+};

@@ -1,0 +1,11 @@
+common:
+  platform_allow:
+    - native_sim
+  integration_platforms:
+    - native_sim
+  tags: web
+tests:
+  xp200.web: {}
+  # On the computer's own network, as in the preview. Both use port 8080.
+  xp200.web.hostnetwork:
+    extra_args: EXTRA_CONF_FILE=hostnetwork.conf

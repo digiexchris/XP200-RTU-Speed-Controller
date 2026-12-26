@@ -1,0 +1,166 @@
+# SPDX-License-Identifier: MIT
+#
+# What scripts/misrazephyr.py leaves out of its findings, and why. An exception only counts
+# for these rules, on lines that match the regular expression, in this file if one is named.
+# The script also complains about exceptions that aren't needed any more.
+
+# ---- Zephyr's macros. What they expand to counts as our code, and we can't change it.
+
+[[exception]]
+reason = "Writes a line to the log"
+line = '\bLOG_(ERR|WRN|INF)\('
+rules = ["0.0.2", "5.10.1", "6.9.2", "7.0.1", "7.0.2", "7.0.3", "7.0.4", "7.0.5", "7.0.6", "8.2.6", "11.6.1"]
+
+[[exception]]
+reason = "Names the part of the program in the log. Has to be outside the namespace"
+line = '^LOG_MODULE_REGISTER\('
+rules = ["5.10.1", "6.0.3", "6.5.1", "6.5.2", "6.7.2", "7.0.2", "7.11.1", "8.2.6"]
+
+[[exception]]
+reason = "Our destination for the log, for the web page"
+line = '^LOG_(OUTPUT_DEFINE|BACKEND_DEFINE)\('
+rules = ["6.5.2", "6.7.2"]
+
+[[exception]]
+reason = "Converts times, with a choice between constants inside"
+line = '\bK_MSEC\(|\bk_cyc_to_us_near32\('
+rules = ["0.0.2", "7.0.2"]
+
+[[exception]]
+reason = "A thread's stack: an array, as the processor needs it"
+line = '^K_KERNEL_STACK_MEMBER\('
+rules = ["11.3.1"]
+
+[[exception]]
+reason = "Passes that stack and its size"
+line = '\bK_KERNEL_STACK_SIZEOF\('
+rules = ["7.0.6", "7.11.2"]
+
+[[exception]]
+reason = "A mutex that exists before the program starts"
+line = '^K_MUTEX_DEFINE\('
+rules = ["6.7.2", "7.11.1", "8.2.6"]
+
+[[exception]]
+reason = "Asks the devicetree what the board has"
+line = '^#if DT_NODE_HAS_(PROP|COMPAT)\('
+rules = ["19.1.3"]
+
+[[exception]]
+reason = "Asks for the encoder's movements"
+line = '^INPUT_CALLBACK_DEFINE\('
+rules = ["5.10.1"]
+
+[[exception]]
+reason = "Adds commands to the console. Has to be outside the namespace"
+line = '^SHELL_(CMD_ARG_REGISTER|CMD_REGISTER|STATIC_SUBCMD_SET_CREATE|CMD_ARG)\('
+rules = ["5.10.1", "6.0.3", "6.7.2", "7.0.2", "7.11.1", "7.11.3", "8.2.6", "11.3.1"]
+
+[[exception]]
+reason = "Adds the page to the web server. Has to be outside the namespace"
+line = '^HTTP_(SERVER_REGISTER_HEADER_CAPTURE|SERVICE_DEFINE|RESOURCE_DEFINE)\('
+rules = ["5.10.1", "6.0.2", "6.0.3", "6.5.1", "6.5.2", "6.7.2", "6.9.2", "7.11.1", "8.2.6", "11.3.1"]
+
+# ---- Our own code, where Zephyr's functions leave no other way.
+
+[[exception]]
+reason = "Zephyr's enums have no fixed type, and it wants them as numbers"
+line = '\bNET_(EVENT|REQUEST)_|\bWIFI_FREQ_BAND_|\bBIT\(HTTP_|static_cast<http_status>'
+rules = ["10.2.3"]
+
+[[exception]]
+reason = "Zephyr's queues and functions for texts take the address of plain bytes"
+line = '\breinterpret_cast<(const )?(char|std::uint8_t) \*>\('
+rules = ["8.2.5"]
+
+[[exception]]
+reason = "Zephyr hands our own object back as void *"
+line = '\bstatic_cast<(DisplayTask|DriveTask|WebTask|const wifi_status) \*>\('
+rules = ["8.2.6"]
+
+[[exception]]
+reason = "Zephyr prescribes int here"
+line = '^int (Execute|Append|Handle|ResetFromShell)\(|^int myInterface\{'
+rules = ["6.9.2"]
+
+[[exception]]
+reason = "Zephyr prescribes parameters that aren't const"
+line = '^(int (Execute|Append)|void (HandleWifi|AddMovement))\('
+rules = ["10.1.1"]
+
+[[exception]]
+reason = "Zephyr calls these functions without saying for whom, so what they need is global"
+line = '\b(theBackend|theShell|theIsUsed|theLastLength|theSite|theTask|movement|store|storeEnd|line|isConnected|isListening|wifiEvents|addressEvents|writer|request|reply|key|pageDetail|siteDetail|port)(\{| ATOMIC_INIT|;)'
+rules = ["6.7.2"]
+
+[[exception]]
+reason = "The page is an array that the build makes"
+file = "src/web/webserver.cpp"
+line = '^constexpr std::uint8_t page\[\]|^#include "index\.html\.gz\.inc"'
+rules = ["11.3.1", "19.0.3"]
+
+# ---- Our own choices.
+
+[[exception]]
+reason = "The parts of the program. They exist as long as it runs, and are too large for a stack"
+file = "src/main.cpp"
+line = '^(static )?Spindle::\w+ \w+\{'
+rules = ["6.7.1", "6.7.2"]
+
+[[exception]]
+reason = "Exceptions are switched off, so there is nothing to catch"
+file = "src/main.cpp"
+line = '^int main\(\)'
+rules = ["18.3.1"]
+
+[[exception]]
+reason = "A thread's stack doesn't need a first value"
+line = '^(DisplayTask::DisplayTask|DriveTask::DriveTask|WebTask::WebTask)\('
+rules = ["15.1.4"]
+
+[[exception]]
+reason = "Can't wrap: writing fails long before, when the flash is full"
+file = "src/web/upgrade.cpp"
+line = '^myPosition \+='
+rules = ["8.20.1"]
+
+[[exception]]
+reason = "This board has no gear buttons. The compiler leaves this code out"
+file = "src/panel/gpiopanel.cpp"
+line = '^pins\.myIs(Next|Previous)GearClosed ='
+rules = ["0.0.1", "0.1.1"]
+
+# ---- CodeQL is wrong.
+
+[[exception]]
+reason = "It is used until the end of the block: that unlocks it"
+line = '^const Lock lock\{'
+rules = ["0.1.1"]
+
+[[exception]]
+reason = "It is used: it gets stored, and published later"
+file = "src/web/webtask.cpp"
+line = '^myPreferences\.myGears = gears;'
+rules = ["0.1.1"]
+
+[[exception]]
+reason = "sizeof gives a std::size_t"
+line = '\bsizeof\('
+rules = ["7.0.6"]
+
+[[exception]]
+reason = "These aren't members of a class, and are declared once"
+line = '^constexpr std::(string_view|uint8_t) (noticeText|keyHeader|countsPerStep)\{'
+rules = ["4.1.2"]
+
+[[exception]]
+reason = "There is no number here"
+file = "src/panel/gpiopanel.cpp"
+line = 'gearPins\{\};'
+rules = ["5.13.4"]
+
+[[exception]]
+reason = "What it leaves out has a default value"
+file = "src/panel/debouncer.hpp"
+line = '^Debouncer\('
+rules = ["15.1.4"]

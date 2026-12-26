@@ -1,0 +1,45 @@
+# Naming style, member packing and bug checks. clang-tidy has no MISRA checks:
+# this covers only some of what MISRA C++:2023 asks for. Run scripts/analyse.sh.
+# The two pro-bounds checks want at(), which throws, but the firmware has no exceptions.
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  cert-*,
+  clang-analyzer-*,
+  clang-analyzer-optin.performance.Padding,
+  cppcoreguidelines-*,
+  -cppcoreguidelines-avoid-magic-numbers,
+  -cppcoreguidelines-non-private-member-variables-in-classes,
+  -cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,
+  -cppcoreguidelines-pro-bounds-constant-array-index,
+  google-explicit-constructor,
+  misc-const-correctness,
+  misc-unused-parameters,
+  modernize-use-nodiscard,
+  modernize-use-nullptr,
+  modernize-use-override,
+  performance-*,
+  -performance-enum-size,
+  readability-braces-around-statements,
+  readability-else-after-return,
+  readability-identifier-naming,
+  readability-implicit-bool-conversion,
+  readability-isolate-declaration
+WarningsAsErrors: '*'
+HeaderFilterRegex: 'src/.*'
+CheckOptions:
+  clang-analyzer-optin.performance.Padding:AllowedPad: 0
+  readability-identifier-naming.NamespaceCase: CamelCase
+  readability-identifier-naming.ClassCase: CamelCase
+  readability-identifier-naming.StructCase: CamelCase
+  readability-identifier-naming.EnumCase: CamelCase
+  readability-identifier-naming.EnumConstantCase: CamelCase
+  readability-identifier-naming.FunctionCase: CamelCase
+  readability-identifier-naming.MethodCase: CamelCase
+  readability-identifier-naming.MemberCase: CamelCase
+  readability-identifier-naming.MemberPrefix: my
+  readability-identifier-naming.LocalVariableCase: camelBack
+  readability-identifier-naming.ParameterCase: CamelCase
+  readability-identifier-naming.ParameterPrefix: a
+  readability-identifier-naming.ParameterIgnoredRegexp: '^(an|some|the)[A-Z].*'

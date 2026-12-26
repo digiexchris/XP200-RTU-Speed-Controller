@@ -1,29 +1,50 @@
 {
-    //"image": "ghcr.io/zephyrproject-rtos/zephyr-build:latest",
-    "dockerFile": "Dockerfile",
-    "name": "Zephyr",
-    "context": "..", // Set context to project root
-    "runArgs": [
-        "--privileged"
-    ],
+    "name": "XP200",
     "build": {
-        "args": {
-            "tag": "xp200-rtu"
-            //"WORKSPACE": "${containerWorkspaceFolder}"
-        }
+        "dockerfile": "Dockerfile",
+        "context": ".."
     },
-    "containerEnv": {
-        // "ZEPHYR_BASE": "/workspaces/zephyr",
-        "ZEPHYR_TOOLCHAIN_VARIANT": "zephyr"
-    },
-    // "remoteUser": "user",
-    // "containerEnv": { "ZEPHYR_BASE": "${containerWorkspaceFolder}/zephyr" },
-    "capAdd": [
-        "SYS_PTRACE"
+    "workspaceFolder": "/workspaces/local",
+    "workspaceMount": "type=bind,source=${localWorkspaceFolder},target=/workspaces/local",
+
+    // Isolation: code in here can edit the project, but not files that git, VS Code or
+    // Claude would act on outside the container. Commit and push from outside.
+    "initializeCommand": ["mkdir", "-p", ".claude"], // the mount below needs it to exist
+    "mounts": [
+        "type=bind,source=${localWorkspaceFolder}/.git,target=/workspaces/local/.git,readonly",
+        "type=bind,source=${localWorkspaceFolder}/.devcontainer,target=/workspaces/local/.devcontainer,readonly",
+        "type=bind,source=${localWorkspaceFolder}/.vscode,target=/workspaces/local/.vscode,readonly",
+        "type=bind,source=${localWorkspaceFolder}/.claude,target=/workspaces/local/.claude,readonly",
+        "type=bind,source=${localWorkspaceFolder}/zephyr.code-workspace,target=/workspaces/local/zephyr.code-workspace,readonly",
+        // Claude's login and history. Separate from ~/.claude on the host.
+        "type=volume,source=xp200-claude,target=/root/.claude"
     ],
+    // VS Code needs the three added capabilities to set up its own files.
+    "runArgs": [
+        "--init",
+        "--cap-drop=ALL",
+        "--cap-add=CHOWN",
+        "--cap-add=DAC_OVERRIDE",
+        "--cap-add=FOWNER",
+        "--security-opt=no-new-privileges"
+    ],
+    // With rootless Docker, root in the container is your own unprivileged account
+    // outside it. Any other user in the container couldn't write to the project.
+    "remoteUser": "root",
+
+    "containerEnv": {
+        "CLAUDE_CONFIG_DIR": "/root/.claude",
+        "DISPLAY": "none" // stops VS Code from forwarding the host's X11 display
+    },
+    "remoteEnv": {
+        "SSH_AUTH_SOCK": "" // hides the forwarded SSH agent, but its socket still exists
+    },
+
     "customizations": {
         "vscode": {
             "settings": {
+                "git.terminalAuthentication": false,
+                "github.gitAuthentication": false,
                 "terminal.integrated.profiles.linux": {
                     "bash": {
                         "path": "bash"
@@ -32,6 +53,7 @@
                 "terminal.integrated.defaultProfile.linux": "bash"
             },
             "extensions": [
+                "anthropic.claude-code",
                 "ms-vscode.cmake-tools",
                 "GitHub.copilot",
                 "GitHub.copilot-chat",
@@ -51,25 +73,5 @@
                 "trond-snekvik.devicetree"
             ]
         }
-    },
-    "features": {
-        "ghcr.io/devcontainers/features/git:1": {
-            "version": "latest",
-            "ppa": "false"
-        }
-        // "ghcr.io/devcontainers/features/sshd:1": {},
-        //"ghcr.io/devcontainers/features/dotnet:2": {} //for some c++ extensions
-    },
-    "postStartCommand": "/workspaces/local/.devcontainer/post-attach.sh",
-    "forwardPorts": [
-        "2222:22"
-    ],
-    "securityOpt": [
-        "seccomp=unconfined"
-    ],
-    "workspaceFolder": "/workspaces/local",
-    "workspaceMount": "source=${localWorkspaceFolder},target=/workspaces/local,type=bind",
-    "mounts": [
-        // "type=bind,source=/dev/bus/usb,target=/dev/bus/usb"
-    ]
+    }
 }

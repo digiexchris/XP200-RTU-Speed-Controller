@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MIT
+
+identifier: t_can485/esp32/procpu
+name: T-CAN485 PROCPU
+vendor: lilygo
+type: mcu
+arch: xtensa
+toolchain:
+  - zephyr
+supported:
+  - gpio
+  - i2c
+  - uart

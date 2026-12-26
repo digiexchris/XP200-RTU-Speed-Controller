@@ -1,0 +1,6 @@
+// The emulated e-stop reads as released, so that the page can start the simulated motor.
+/ {
+	zephyr,user {
+		estop-gpios = <&gpio0 4 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>;
+	};
+};

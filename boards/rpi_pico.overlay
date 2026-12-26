@@ -1,106 +1,125 @@
+// SPDX-License-Identifier: MIT
+
+// Pins of the panel on the Raspberry Pi Pico (RP2040). GP 0 and 1 are the board's serial
+// port. GP 2, 15, 18, 19, 22 and 26-28 are free.
+
+#include <zephyr/dt-bindings/input/input-event-codes.h>
+
 / {
-        // base pinctrl is include/zephyr/dt-bindings/pinctrl/rpi-pico-pinctrl-common.h
-    buttons {
-        compatible = "zephyr,gpio-keys";
+	// The RP2040 has no counter for an encoder that Zephyr supports, so Zephyr reads the pins:
+	// A on GP 6, B on GP 7. Swap them if it counts the wrong way.
+	encoder: encoder {
+		compatible = "gpio-qdec";
+		gpios = <&gpio0 6 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>,
+			<&gpio0 7 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>;
+		steps-per-period = <2>; // 2 counts for each full cycle, as on the other boards
+		zephyr,axis = <INPUT_REL_WHEEL>;
+		sample-time-us = <1000>;
+		idle-timeout-ms = <200>;
+	};
 
+	zephyr,user {
+		// All contacts connect the pin to ground. The e-stop's is normally closed, so that
+		// a broken wire counts as pressed. The others are normally open.
+		estop-gpios = <&gpio0 14 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>;
+		forward-gpios = <&gpio0 8 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		reverse-gpios = <&gpio0 9 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		jog-forward-gpios = <&gpio0 12 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		jog-reverse-gpios = <&gpio0 11 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		hold-gpios = <&gpio0 10 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		alarm-clear-gpios = <&gpio0 13 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
 
-        // speedA: speed_A {
-        //     gpios = <&gpio0 6 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
-        //     label = "SpeedA";
-        // };
+		// Optional: remove both if there are no gear buttons.
+		previous-gear-gpios = <&gpio0 16 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		next-gear-gpios = <&gpio0 17 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
 
-        // speedB: speed_B {
-        //     gpios = <&gpio0 7 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
-        //     label = "SpeedB";
-            
-        // };
+		encoder = <&encoder>;
+		// One click of an EC11 with 20 pulses and 20 clicks per turn. With 15 pulses and 30
+		// clicks, use 1.
+		encoder-counts-per-step = <2>;
 
-        encSwitch: enc_Switch {
-            status = "okay";
-            gpios = <&gpio0 15 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
-            label = "EncSwitch";
-            debounce-interval = <10>;
-            // linux,code = <KEY_ENTER>;
-            
-        };
+		display = <&oled>;
+	};
 
-        runF: run_F {
-            status = "okay";
-            gpios = <&gpio0 8 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
-            label = "RunF";
-            debounce-interval = <10>;
-            // linux,code = <KEY_ARROW_RIGHT>;
-        };
-
-        runR: run_R {
-            status = "okay";
-            gpios = <&gpio0 9 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
-            label = "RunR";
-            debounce-interval = <10>;
-            // linux,code = <KEY_ARROW_LEFT>;
-        };
-
-        jogf: jogF {
-            status = "okay";
-            gpios = <&gpio0 12 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
-            label = "JogF";
-            debounce-interval = <10>;
-            // linux,code = <KEY_UP>;
-        };
-
-        jogr: jogR {
-            status = "okay";
-            gpios = <&gpio0 11 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
-            label = "JogR";
-            debounce-interval = <10>;
-            // linux,code = <KEY_DOWN>;
-        };
-
-        estop: eStop {
-            status = "okay";
-            gpios = <&gpio0 14 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
-            label = "EStop";
-            debounce-interval = <10>;
-            // linux,code = <KEY_ESC>;
-        };
-    };
-
-    
-// &uart0 {
-// 	current-speed = <115200>;
-// 	status = "okay";
-// 	pinctrl-0 = <&uart0_default>;
-// 	pinctrl-names = "default";
-// };
-
-   
-
-    chosen {
+	chosen {
 		zephyr,modbus-serial = &myModbus;
 	};
-}; 
+};
 
 &pinctrl {
-        uart1_default: uart1_default {
-            group1 {
-                pinmux = <UART1_RX_P5>;
-                input-enable;
-                bias-pull-up;
-            };
-            group2 {
-                pinmux = <UART1_TX_P4>;
-            };
-        };
-    };
+	uart1_default: uart1_default {
+		group1 {
+			pinmux = <UART1_TX_P4>;
+		};
 
+		group2 {
+			pinmux = <UART1_RX_P5>;
+			input-enable;
+			bias-pull-up;
+		};
+	};
+};
+
+// The board's own choice, GP 4 and 5, is taken by RS-485.
+&i2c0_default {
+	group1 {
+		pinmux = <I2C0_SDA_P20>, <I2C0_SCL_P21>;
+		bias-pull-up;
+	};
+};
+
+// RS-485: TX on GP 4, RX on GP 5.
 &uart1 {
-        pinctrl-0 = <&uart1_default>;
-        pinctrl-names = "default";
-        current-speed = <115200>;
-        status = "okay";
-        myModbus: myModbus {
-            compatible = "zephyr,modbus-serial";
-            status = "okay";
-        };
-    };
-    
+	pinctrl-0 = <&uart1_default>;
+	pinctrl-names = "default";
+	current-speed = <19200>;
+	status = "okay";
+
+	myModbus: myModbus {
+		compatible = "zephyr,modbus-serial";
+		// To the transceiver's DE and /RE. Leave it unconnected if the module switches
+		// direction by itself.
+		de-gpios = <&gpio0 3 GPIO_ACTIVE_HIGH>;
+		status = "okay";
+	};
+};
+
+&i2c0 {
+	clock-frequency = <I2C_BITRATE_FAST>;
+
+	oled: ssd1306@3c {
+		compatible = "solomon,ssd1306";
+		reg = <0x3c>;
+		width = <128>;
+		height = <64>;
+		segment-offset = <0>;
+		page-offset = <0>;
+		display-offset = <0>;
+		multiplex-ratio = <63>;
+		segment-remap;
+		com-invdir;
+		prechargep = <0x22>;
+		// The display thread starts it, so that a missing display can't hold up the boot.
+		zephyr,deferred-init;
+	};
+};
+
+// Off, because the board puts it on the gear buttons' pins (16 and 17).
+&spi0 {
+	status = "disabled";
+};
+
+// The last 16 KB of the flash are for what the panel has to remember.
+&code_partition {
+	reg = <0x100 (DT_SIZE_M(2) - DT_SIZE_K(16) - 0x100)>;
+};
+
+&flash0 {
+	partitions {
+		storage_partition: partition@1fc000 {
+			compatible = "zephyr,mapped-partition";
+			label = "storage";
+			reg = <0x1fc000 DT_SIZE_K(16)>;
+		};
+	};
+};
