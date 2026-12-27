@@ -74,6 +74,21 @@ namespace Spindle
 		k_spin_unlock(&myLock, key);
 	}
 
+	NetworkStatus Port::GetNetwork()
+	{
+		const k_spinlock_key_t key{k_spin_lock(&myLock)};
+		const NetworkStatus status{myNetwork};
+		k_spin_unlock(&myLock, key);
+		return status;
+	}
+
+	void Port::Publish(const NetworkStatus &aStatus)
+	{
+		const k_spinlock_key_t key{k_spin_lock(&myLock)};
+		myNetwork = aStatus;
+		k_spin_unlock(&myLock, key);
+	}
+
 	std::optional<Port::Request> Port::TakeRequest() { return myRequests.Take(); }
 	void Port::Reply(bool anIsDone) { myRequests.Answer(anIsDone); }
 

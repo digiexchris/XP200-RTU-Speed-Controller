@@ -165,7 +165,7 @@ The normal firmware doesn't have Wi-Fi. The version with the web page is built s
 1. Join the Wi-Fi network **XP200-panel**. The password is `xp200-panel`.
 2. Open `http://192.168.4.1` and log in with the password `xp200-panel`.
 3. Choose your own password. Until then, the page only lets you look.
-4. On the tab **Settings**, also change the password of the panel's Wi-Fi network, or let the panel join your own network. It is then at `http://xp200.local`. If it can't join within 20 seconds of starting, it makes its own network again.
+4. On the tab **Settings**, also change the password of the panel's Wi-Fi network, or let the panel [join your own network](#joining-your-network).
 
 | Tab | What it is for |
 | --- | --- |
@@ -178,6 +178,18 @@ The normal firmware doesn't have Wi-Fi. The version with the web page is built s
 
 - **Security:** the page uses HTTP, so only the Wi-Fi network's own encryption protects it, and the passwords are stored unencrypted in the controller. Only let it join a network that you trust, and never make it reachable from the internet.
 - **Forgotten password:** enter `web reset` on the USB console. This also forgets the Wi-Fi network, but keeps the gears.
+
+## Joining your network
+
+Then a computer can use the page without leaving its own network.
+
+1. On the tab **Settings**, under **Wi-Fi**, choose the network from the list, or type its name if it is hidden. The panel looks for networks when it starts, so restart it to look again. It can only join 2.4 GHz networks, with WPA2 or without a password.
+2. Enter its password, press **Join after a restart** and restart the panel.
+3. Open `http://xp200.local`. If your computer can't find that name, use the panel's address.
+
+**To see the address on the display, hold alarm clear, and then both jog buttons as well,** until you have read it. Press alarm clear first: the jog buttons then don't turn the motor until you have released them both. Alarm clear still clears a fault as usual. The command `status` on the [USB console](#usb-console) shows the address too.
+
+If the panel can't join within 20 seconds, it makes its own network again. It tries yours again once nobody has used its own network or the page for 5 minutes, for instance because your router starts more slowly after a power failure. Its own network is then gone for about half a minute.
 
 ## Saving parameters
 
@@ -195,13 +207,13 @@ On the tab **Settings**, choose the file that `scripts/buildweb.sh` made for you
 
 # USB console
 
-For trying out the link by hand. Connect a terminal at 115200 baud to the port that the [table](#differences-between-the-boards) names, for example with `python3 -m serial.tools.miniterm PORT 115200`. The commands are the same as on the web page's tab, with `drive` in front:
+For trying out the link by hand. Connect a terminal at 115200 baud to the port that the [table](#differences-between-the-boards) names, for example with `python3 -m serial.tools.miniterm PORT 115200`. The commands are the same as on the web page's tab, with `drive` in front, except that `status` also works without it:
 
 | Command | What it does |
 | --- | --- |
 | `drive help` | Lists all commands |
 | `drive link` | Sends 20 messages and shows how fast the drive replies |
-| `drive status` | Shows what the drive is doing |
+| `status` or `drive status` | Shows the network and the panel's address, the switch and buttons, and what the drive is doing |
 | `drive inputs` | Shows the panel's contacts and encoder, to check the wiring |
 | `drive check` | Compares the drive's settings with this README |
 | `drive params` | Shows all parameters |

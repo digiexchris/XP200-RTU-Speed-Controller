@@ -169,7 +169,11 @@ namespace Spindle
 		const bool isClearPressed{someInputs.myIsAlarmClearPressed && !myWasAlarmClearPressed};
 		myWasHoldPressed = someInputs.myIsHoldPressed;
 		myWasAlarmClearPressed = someInputs.myIsAlarmClearPressed;
-		myIsReleased = (someInputs.mySelector == SelectorPosition::Off) && !someInputs.myIsJogForwardPressed && !someInputs.myIsJogReversePressed;
+		// Alarm clear and both jog buttons together show the panel's address. The motor must
+		// not turn if someone doesn't press or release them at the same time.
+		const bool isJogPressed{someInputs.myIsJogForwardPressed || someInputs.myIsJogReversePressed};
+		myIsJogBlocked = someInputs.myIsAlarmClearPressed || (myIsJogBlocked && isJogPressed);
+		myIsReleased = (someInputs.mySelector == SelectorPosition::Off) && !isJogPressed;
 
 		NoteFaults(someInputs, aStatus, anElapsedMs);
 		UpdateMode(someInputs, aStatus, anElapsedMs);
@@ -518,11 +522,14 @@ namespace Spindle
 	// The panel's, or in manual mode the console's.
 	Inputs Machine::GetControls(const Inputs &someInputs) const
 	{
+		Inputs inputs;
 		if (myMode == Mode::Normal)
 		{
-			return someInputs;
+			inputs = someInputs;
+			inputs.myIsJogForwardPressed = someInputs.myIsJogForwardPressed && !myIsJogBlocked;
+			inputs.myIsJogReversePressed = someInputs.myIsJogReversePressed && !myIsJogBlocked;
+			return inputs;
 		}
-		Inputs inputs;
 		inputs.myIsEStopPressed = false; // or there would be an obstacle
 		if ((myMode == Mode::Manual) && (myManualPercent != 0))
 		{

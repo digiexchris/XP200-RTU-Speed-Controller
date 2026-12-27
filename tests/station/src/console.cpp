@@ -51,6 +51,14 @@ ZTEST(console, test_all_words_arrive)
 	zassert_equal(backend.myOrders.back().first, Spindle::Order::StartManual);
 }
 
+ZTEST(console, test_status_has_a_command_of_its_own)
+{
+	backend.mySnapshot.myNetwork.myMode = Spindle::NetworkMode::Joined;
+	backend.mySnapshot.myNetwork.myAddress = {10U, 0U, 0U, 12U};
+	zassert_not_equal(Execute("status", 0).find("http://10.0.0.12"), std::string_view::npos);
+	zassert_not_equal(Execute("drive status", 0).find("http://10.0.0.12"), std::string_view::npos);
+}
+
 ZTEST(console, test_unknown_command)
 {
 	zassert_not_equal(Execute("drive nonsense", -EINVAL).find("Unknown command"), std::string_view::npos);

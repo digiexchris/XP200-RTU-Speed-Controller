@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+
+description: |
+  A Wi-Fi chip that Zephyr doesn't start at boot, because a chip that hangs would keep the
+  control thread from starting. The web page's thread starts it.
+
+  Zephyr's own description of the ESP32's Wi-Fi has no zephyr,deferred-init, and ignores it
+  without a warning. So put this name before the chip's own:
+
+    &wifi {
+            compatible = "deferred-wifi", "espressif,esp32-wifi";
+            zephyr,deferred-init;
+    };
+
+compatible: "deferred-wifi"
+
+include: base.yaml

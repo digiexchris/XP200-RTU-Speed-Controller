@@ -11,6 +11,7 @@
 #include "display/screen.hpp"
 #include "panel/panel.hpp"
 #include "service/gears.hpp"
+#include "service/networkstatus.hpp"
 #include "service/parameters.hpp"
 #include "service/sink.hpp"
 
@@ -27,6 +28,7 @@ namespace Spindle
 		View myView;
 		std::uint32_t myLongestPassMs{0U}; // since power-up
 		Gears myGears;
+		NetworkStatus myNetwork;
 		bool myIsRestartNeeded{false}; // of the drive, for its new parameters
 	};
 

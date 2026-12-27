@@ -27,7 +27,7 @@ The encoder's push switch (`EncSwitch`) exists, but Chris hasn't decided what it
 
 ## Working in the dev container
 
-Chris runs Claude inside the dev container (`.devcontainer/`), so that it can't reach the rest of the machine. `.git`, `.devcontainer`, `.vscode`, `.claude` and `zephyr.code-workspace` are mounted read-only there, and most root privileges are removed. Failures from this are intended: don't look for workarounds. Leave changes uncommitted; Chris reviews, commits and pushes from outside.
+Chris runs Claude inside the dev container (`.devcontainer/`), so that it can't reach the rest of the machine. `.git`, `.devcontainer`, `.vscode` and `.claude` are mounted read-only there, and most root privileges are removed. Failures from this are intended: don't look for workarounds. Leave changes uncommitted; Chris reviews, commits and pushes from outside.
 
 ## How Chris wants the code written
 
@@ -45,7 +45,7 @@ Chris runs Claude inside the dev container (`.devcontainer/`), so that it can't 
 
 1. The redesign that Chris agreed on (state machine, drive thread, parameter saving, console, configuration-only page): **done and tested**, on `native_sim`, on the emulated ESP32-S3 (Modbus link) and in a browser. **No board's firmware has been compiled since**, so those in `build/` are out of date.
 2. **Next: try it on the hardware**, first with the drive disconnected. Nothing has run on a board or a real drive yet.
-3. **The web version builds for the Waveshare board**, but hasn't run on one. In QEMU, MCUboot accepts it, refuses a damaged copy, and starts it; it then stays in the Wi-Fi driver, which starts before `main`, because QEMU has no radio. After the next rebuild it needs `devcontainer-blobs.patch`, applied from outside: Zephyr wants Espressif's libraries for all chips.
+3. **The web version builds for the Waveshare board**, but hasn't run on one. In QEMU, MCUboot accepts it, refuses a damaged copy, and starts it. Wi-Fi hangs there, because QEMU has no radio, but the control and drive threads run: an enabled drive is disabled 1.6 s after power-up. The image has Espressif's libraries for all chips, because Zephyr's Wi-Fi driver checks for all of them.
 
 ## Agreed design
 
@@ -93,7 +93,10 @@ Chris dropped the SD card: all configuration goes through the web page. The norm
 - **The page is for configuration and looking only** (Chris's decision, for safety): it can't run the motor. Gears can be changed at any time, everything else that matters needs the switch at Off.
 - **`Port` passes requests to the control thread and messages to the drive's thread.** `Permit` decides which messages someone may send by hand; `src/control/settings.cpp` lists the parameters and values that are refused because the e-stop, start and stop or the connection depend on them. `tests/page/test_parameters.py` checks that `web/parameters.json` agrees with it.
 - **Passwords**: the whole page needs one. The default is `xp200-panel`, for the page and the panel's own network. Until the page's is changed, one can only look. Five wrong tries lead to a wait. The login returns a random key for the header `X-Key`; everything except the page itself is a POST. Passwords are stored unencrypted. `web reset` on the console restores the defaults.
-- **Wi-Fi**: joins the stored network, or is an access point (`XP200-panel`, 192.168.4.1) if there is none or it can't be joined within 20 s of starting.
+- **Wi-Fi**: joins the stored network, or is an access point (`XP200-panel`, 192.168.4.1) if there is none or it can't be joined within 20 s. Once nobody has joined the access point or used the page for 5 minutes, it tries the stored network again (`NetworkPlan`).
+- **List of networks**: the chip can't search while it is an access point (`CONFIG_ESP32_WIFI_AP_STA_MODE` is off, as it needs a second interface), so it searches at power-up and before each time that it becomes one. The page shows that list, and has a text field for hidden networks.
+- **The panel's address** (Chris's choice): the display shows it while alarm clear and both jog buttons are held. Alarm clear blocks jogging until both jog buttons are released, so that the motor can't turn if they aren't pressed or released at the same time. The command `status` shows the network, the contacts and the drive.
+- **Wi-Fi can't hold up control.** The web thread starts the chip (`zephyr,deferred-init`), after it has passed on the stored gears. Zephyr only sets up an interface at boot, so `SetUpInterface` in `network.cpp` does the same later, and switches on the `.local` name. Zephyr's binding for the ESP32's Wi-Fi silently ignores `zephyr,deferred-init`; `dts/bindings/deferred-wifi.yaml` declares it, and the build stops if it is missing. The library's own thread has priority 5: below control (3) and the drive (2), but above the display (10) and console (14), which would stop if it hangs.
 - **Upgrades**: MCUboot, **without signatures** (Chris's decision: it is an open project, and anyone should be able to install their own firmware). MCUboot only checks the hash; the page refuses firmware for another board, by the board name inside the file. New firmware is only kept after someone has logged in; otherwise the old one returns at the next restart.
 - **Files**: `web/` has the page, the parameter list and the build settings. `scripts/buildpage.py` joins the page into one file.
 - **Random numbers**: the login keys need the chip's own generator. If a board doesn't enable it (`trng0` on an ESP32), Zephyr silently takes its test generator, so `src/web/web.cmake` stops the build.
@@ -200,7 +203,4 @@ The container has no USB access, so flash from outside it: `esptool --chip esp32
   - `nodelay=on`, or TCP adds 40 ms to each message.
 
 - **`CMakePresets.json`** lists the devices to choose from, for VS Code's CMake Tools. Each preset builds in `build/<preset>`, the same folders that `west` and `scripts/buildweb.sh` use here. A new board needs a configure and a build preset. The web version for a board can't be a preset, because sysbuild has another source folder; use `scripts/buildweb.sh`.
-
-Known build problems:
-
-- `.vscode/settings.json` and `zephyr.code-workspace` look for Zephyr in the repo; it is at `/workspaces/zephyr`. The latter's tasks and debug configurations also use old SDK paths and an STM32 board this repo has no overlay for.
+- **`.vscode/tasks.json`** has tasks for the tests, the web version for a board and the simulated drive. A board that gets a web version has to be added to its list. `devcontainer-workspace.patch` adds it, corrects `.vscode/settings.json` and removes `zephyr.code-workspace`; until Chris has applied it from outside, the old files are still there.

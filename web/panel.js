@@ -184,6 +184,32 @@ function parseLog(answer) {
   return { text: answer.slice(0, end), next: Number(answer.slice(end + 1)) };
 }
 
+// Lines of "SIGNAL,open|secured,NAME".
+function parseNetworks(text) {
+  return text.split("\n").filter((line) => line).map((line) => {
+    const [signal, security] = line.split(",");
+    return { name: line.slice(signal.length + security.length + 2), signal: Number(signal), open: security === "open" };
+  });
+}
+
+function describeSignal(network) {
+  const strength = network.signal >= -60 ? "strong" : network.signal >= -75 ? "fair" : "weak";
+  return network.name + " (" + strength + (network.open ? ", no password" : "") + ")";
+}
+
+// How the panel is connected, its address, and the network that it is set to join.
+function describeNetwork(answer) {
+  const [mode, address, name] = answer.split("\n");
+  const own = "The panel has its own network now, XP200-panel";
+  const texts = {
+    starting: "Wi-Fi is starting.",
+    joining: "The panel is trying to join " + name + ".",
+    joined: "The panel has joined " + name + (address ? ". Its address is http://" + address + "." : ", but has no address yet."),
+    "access point": own + (name ? ", because it couldn't join " + name + ". It tries again when nobody has used this page for 5 minutes." : "."),
+  };
+  return texts[mode] ?? "This firmware has no Wi-Fi, or it doesn't work.";
+}
+
 // Every firmware contains "spindle-panel BOARD VERSION", followed by a 0.
 function findVersion(bytes) {
   const match = /spindle-panel ([\w-]+) ([\w.+-]+)\0/.exec(new TextDecoder("latin1").decode(bytes));
@@ -205,6 +231,6 @@ function splitFirmware(bytes) {
 if (typeof module !== "undefined") {
   module.exports = {
     nameOf, describeAlarm, parseParameters, checkValue, describeValues, buildCsv, parseCsv, importCsv, parseGears, formatGears, checkGears, parseLog,
-    findVersion, splitFirmware, describeState, parseChanges,
+    findVersion, splitFirmware, describeState, parseChanges, parseNetworks, describeSignal, describeNetwork,
   };
 }

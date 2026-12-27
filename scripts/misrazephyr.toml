@@ -75,22 +75,27 @@ rules = ["8.2.5"]
 
 [[exception]]
 reason = "Zephyr hands our own object back as void *"
-line = '\bstatic_cast<(DisplayTask|DriveTask|WebTask|const wifi_status) \*>\('
+line = '\bstatic_cast<(DisplayTask|DriveTask|WebTask|const wifi_status|const wifi_scan_result) \*>\('
+rules = ["8.2.6"]
+
+[[exception]]
+reason = "A device's functions are a void *, because each kind of device has others"
+line = '\bstatic_cast<const net_if_api \*>\('
 rules = ["8.2.6"]
 
 [[exception]]
 reason = "Zephyr prescribes int here"
-line = '^int (Execute|Append|Handle|ResetFromShell)\(|^int myInterface\{'
+line = '^int (Execute\w*|Append|Handle|ResetFromShell)\(|^int myInterface\{'
 rules = ["6.9.2"]
 
 [[exception]]
 reason = "Zephyr prescribes parameters that aren't const"
-line = '^(int (Execute|Append)|void (HandleWifi|AddMovement))\('
+line = '^(int (Execute\w*|Append)|void (HandleWifi|AddMovement))\('
 rules = ["10.1.1"]
 
 [[exception]]
 reason = "Zephyr calls these functions without saying for whom, so what they need is global"
-line = '\b(theBackend|theShell|theIsUsed|theLastLength|theSite|theTask|movement|store|storeEnd|line|isConnected|isListening|wifiEvents|addressEvents|writer|request|reply|key|pageDetail|siteDetail|port)(\{| ATOMIC_INIT|;)'
+line = '\b(theBackend|theShell|theIsUsed|theLastLength|theSite|theTask|movement|store|storeEnd|line|isConnected|isSearched|isSomeoneJoined|foundNetworks|networks|isListening|wifiEvents|addressEvents|writer|request|reply|key|pageDetail|siteDetail|port)(\{| ATOMIC_INIT|;)'
 rules = ["6.7.2"]
 
 [[exception]]

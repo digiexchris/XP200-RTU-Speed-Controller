@@ -594,6 +594,31 @@ ZTEST(jog, test_both_buttons_stop)
 	AssertOff(panel.StepFor(200));
 }
 
+// Together, these three buttons show the panel's address. Nobody presses or releases them
+// at exactly the same time.
+ZTEST(jog, test_not_while_alarm_clear_is_pressed_nor_until_the_buttons_are_released)
+{
+	Panel panel;
+	panel.MakeReady();
+	panel.myInputs.myIsAlarmClearPressed = true;
+	AssertOff(panel.Step());
+	panel.myInputs.myIsJogForwardPressed = true;
+	AssertOff(panel.Step());
+	panel.myInputs.myIsJogReversePressed = true;
+	AssertOff(panel.Step());
+	panel.myInputs.myIsAlarmClearPressed = false;
+	AssertOff(panel.Step());
+	panel.myInputs.myIsJogForwardPressed = false;
+	AssertOff(panel.Step());
+	panel.myInputs.myIsJogReversePressed = false;
+	AssertOff(panel.Step());
+
+	panel.myInputs.myIsJogReversePressed = true;
+	AssertTarget(panel.Step(), true, -100);
+	panel.myInputs.myIsAlarmClearPressed = true;
+	AssertTarget(panel.Step(), true, 0);
+}
+
 ZTEST(jog, test_encoder_changes_percentage_not_speed)
 {
 	Panel panel;

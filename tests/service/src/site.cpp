@@ -6,6 +6,7 @@
 #include "service/site.hpp"
 
 #include <string>
+#include <utility>
 
 using Spindle::Gears;
 using Spindle::Preferences;
@@ -31,7 +32,8 @@ namespace
 			myPreferences = somePreferences;
 			return true;
 		}
-		bool IsAccessPoint() override { return true; }
+		void WriteNetworks(Spindle::Sink &aSink) override { aSink.Write("-45,secured,Shop\n"); }
+		void NoteUse() override { ++myUseCount; }
 		std::uint32_t ReadLog(std::uint32_t aPosition, Spindle::Sink &aSink) override
 		{
 			aSink.Write("a line\n");
@@ -57,6 +59,7 @@ namespace
 		std::uint32_t myTimeMs{1000U};
 		int myStoreCount{0};
 		int myLoginCount{0};
+		int myUseCount{0};
 		int myRestartCount{0};
 		bool myIsFirmwareGood{true};
 	};
@@ -135,7 +138,7 @@ ZTEST(preferences, test_what_is_allowed)
 ZTEST(site, test_nothing_without_the_password)
 {
 	Bench bench{};
-	for (const char *const path : {"/state", "/run", "/parameters", "/gears", "/log", "/password", "/network", "/access-point", "/firmware", "/firmware-end", "/restart", "/logout"})
+	for (const char *const path : {"/state", "/run", "/parameters", "/gears", "/log", "/password", "/network", "/networks", "/access-point", "/firmware", "/firmware-end", "/restart", "/logout"})
 	{
 		zassert_equal(bench.Ask(path), Status::LoggedOut, "%s", path);
 		zassert_true(bench.myText.empty());
@@ -292,7 +295,18 @@ ZTEST(site, test_network)
 	zassert_equal(bench.Ask("/network", "Shop\ncarbide insert"), Status::Done);
 	zassert_str_equal(bench.myHost.myPreferences.myNetwork.data(), "Shop");
 	zassert_equal(bench.Ask("/network"), Status::Done);
-	zassert_str_equal(bench.myText.c_str(), "access point\nShop", "never the password");
+	zassert_str_equal(bench.myText.c_str(), "none\n\nShop", "never the password");
+	Spindle::NetworkStatus &status{bench.myHost.myBackend.mySnapshot.myNetwork};
+	status.myMode = Spindle::NetworkMode::AccessPoint;
+	status.myAddress = {192U, 168U, 4U, 1U};
+	zassert_equal(bench.Ask("/network"), Status::Done);
+	zassert_str_equal(bench.myText.c_str(), "access point\n192.168.4.1\nShop");
+	for (const auto &[mode, name] : {std::pair{Spindle::NetworkMode::Starting, "starting"}, std::pair{Spindle::NetworkMode::Joining, "joining"}, std::pair{Spindle::NetworkMode::Joined, "joined"}})
+	{
+		status.myMode = mode;
+		zassert_equal(bench.Ask("/network"), Status::Done);
+		zassert_equal(bench.myText.find(name), 0U, "%s", bench.myText.c_str());
+	}
 	zassert_equal(bench.Ask("/network", "Shop\nshort"), Status::Refused);
 	zassert_equal(bench.Ask("/network", "\n"), Status::Done);
 	zassert_equal(bench.myHost.myPreferences.myNetwork[0], '\0');
@@ -356,4 +370,23 @@ ZTEST(site, test_firmware)
 	zassert_equal(bench.Ask("/firmware-end"), Status::Refused);
 	zassert_equal(bench.Ask("/restart"), Status::Done);
 	zassert_equal(bench.myHost.myRestartCount, 1);
+}
+
+ZTEST(site, test_networks_in_range)
+{
+	Bench bench{};
+	bench.LogIn(Preferences::defaultPassword);
+	zassert_equal(bench.Ask("/networks"), Status::Done);
+	zassert_str_equal(bench.myText.c_str(), "-45,secured,Shop\n");
+}
+
+// The panel doesn't leave its own network then.
+ZTEST(site, test_notes_that_someone_uses_the_page)
+{
+	Bench bench{};
+	zassert_equal(bench.Ask("/login", "wrong"), Status::Forbidden);
+	zassert_equal(bench.myHost.myUseCount, 1, "someone is trying to");
+	bench.LogIn();
+	zassert_equal(bench.Ask("/state"), Status::Done);
+	zassert_equal(bench.myHost.myUseCount, 3);
 }

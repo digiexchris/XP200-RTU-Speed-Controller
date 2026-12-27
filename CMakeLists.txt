@@ -15,10 +15,10 @@ project(XP200_RTU_HID)
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_sources(app PRIVATE src/main.cpp src/control/drive.cpp src/control/permit.cpp src/control/settings.cpp
 	src/display/displaytask.cpp src/display/screen.cpp src/machine/machine.cpp src/modbus/modbusprotocol.cpp src/panel/gpiopanel.cpp src/panel/panel.cpp
-	src/service/commands.cpp src/service/drivetask.cpp src/service/exchange.cpp src/service/flashstore.cpp src/service/gears.cpp src/service/parameters.cpp
+	src/service/commands.cpp src/service/drivetask.cpp src/service/exchange.cpp src/service/flashstore.cpp src/service/gears.cpp src/service/networkstatus.cpp src/service/parameters.cpp
 	src/service/port.cpp src/service/saving.cpp src/service/sink.cpp src/service/station.cpp src/service/words.cpp)
 target_sources_ifdef(CONFIG_SHELL app PRIVATE src/service/console.cpp)
 if(CONFIG_PANEL_WEB)
-	target_sources(app PRIVATE src/service/networkplan.cpp src/service/preferences.cpp src/service/session.cpp src/service/site.cpp)
+	target_sources(app PRIVATE src/service/networklist.cpp src/service/networkplan.cpp src/service/preferences.cpp src/service/session.cpp src/service/site.cpp)
 	include(src/web/web.cmake)
 endif()

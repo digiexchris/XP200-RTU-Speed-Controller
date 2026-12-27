@@ -78,6 +78,39 @@ ZTEST(screen, test_notice)
 	zassert_false(view == other);
 }
 
+// While someone holds the buttons for it.
+ZTEST(screen, test_network)
+{
+	View view{MakeConnected(State::Running)};
+	view.myIsManual = true;
+	view.myNotice = {'G', 'e', 'a', 'r'};
+	Spindle::NetworkStatus network{};
+	view.myNetwork = network;
+	Expect(view, "NO WI-FI", "", "");
+
+	network.myName = {'X', 'P', '2', '0', '0', '-', 'p', 'a', 'n', 'e', 'l'};
+	network.myMode = Spindle::NetworkMode::AccessPoint;
+	network.myAddress = {192U, 168U, 4U, 1U};
+	view.myNetwork = network;
+	Expect(view, "192.168.", "4.1", "XP200-panel");
+
+	network.myMode = Spindle::NetworkMode::Joined;
+	network.myName = {'A', ' ', 'n', 'a', 'm', 'e', ' ', 't', 'o', 'o', ' ', 'l', 'o', 'n', 'g'};
+	network.myAddress = {255U, 255U, 255U, 255U};
+	view.myNetwork = network;
+	Expect(view, "255.255.", "255.255", "A name too l");
+
+	network.myAddress = {};
+	view.myNetwork = network;
+	Expect(view, "WI-FI", "", "No address");
+	network.myMode = Spindle::NetworkMode::Joining;
+	view.myNetwork = network;
+	Expect(view, "WI-FI", "", "Joining");
+	network.myMode = Spindle::NetworkMode::Starting;
+	view.myNetwork = network;
+	Expect(view, "WI-FI", "", "Starting");
+}
+
 ZTEST(screen, test_running)
 {
 	View view{MakeConnected(State::Running)};
@@ -208,6 +241,18 @@ ZTEST(view, test_copies_the_machine_and_the_status)
 	static_cast<void>(other.Decide(inputs, status, 10));
 	zassert_true(other.StartManual(false));
 	zassert_true(Spindle::MakeView(other, status).myIsManual);
+}
+
+ZTEST(view, test_equal_only_if_the_network_is)
+{
+	const View view{MakeConnected(State::Running)};
+	View other{view};
+	other.myNetwork.emplace();
+	zassert_false(view == other);
+	View same{other};
+	zassert_true(same == other);
+	same.myNetwork->myAddress[0] = 10U;
+	zassert_false(same == other);
 }
 
 ZTEST(view, test_equal_only_if_everything_is)

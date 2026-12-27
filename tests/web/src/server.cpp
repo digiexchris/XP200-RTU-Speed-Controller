@@ -39,7 +39,8 @@ namespace
 		bool SetGears(const Gears &) override { return true; }
 		Preferences GetPreferences() override { return myPreferences; }
 		bool Store(const Preferences &) override { return true; }
-		bool IsAccessPoint() override { return false; }
+		void WriteNetworks(Spindle::Sink &) override {}
+		void NoteUse() override {}
 		std::uint32_t ReadLog(std::uint32_t aPosition, Spindle::Sink &) override { return aPosition; }
 		bool WriteFirmware(std::uint32_t aPosition, std::string_view someBytes) override
 		{

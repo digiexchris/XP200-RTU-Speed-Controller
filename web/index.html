@@ -108,7 +108,7 @@
 
   <section id="commands">
     <div class="tools" id="command-buttons">
-      <button data-command="status">Drive's status</button><button data-command="inputs">Contacts</button><button data-command="link">Test the link</button>
+      <button data-command="status">Status</button><button data-command="inputs">Contacts</button><button data-command="link">Test the link</button>
       <button data-command="check">Check the settings</button><button data-command="params">All parameters</button><button data-command="help">Help</button>
     </div>
     <form class="tools" id="command-form"><input id="command" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="such as: read 75" aria-label="Command"><button>Send</button></form>
@@ -119,8 +119,10 @@
     <form id="network-form">
       <h2>Wi-Fi</h2>
       <p id="network-now" class="note"></p>
+      <label id="network-choice">Networks in range <select id="network-list"></select></label>
       <label>Network's name <input id="network-name" maxlength="32" autocapitalize="off" autocomplete="off" required></label>
       <label>Its password <input id="network-password" type="password" autocomplete="off" maxlength="63"></label>
+      <p class="note">The panel can only join 2.4 GHz networks, with WPA2 or without a password. It looks for them when it starts, so restart it to look again. A hidden network isn't in the list, so type its name.</p>
       <div class="tools"><button class="main">Join after a restart</button><button type="button" id="network-none">Use the panel's own network</button></div>
     </form>
     <form id="access-form">

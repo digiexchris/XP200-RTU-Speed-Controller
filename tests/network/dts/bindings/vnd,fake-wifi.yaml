@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: MIT
+description: Wi-Fi chip that the test controls
+compatible: "vnd,fake-wifi"
+include: base.yaml

@@ -1,0 +1,523 @@
+diff --git a/.devcontainer/devcontainer.json b/.devcontainer/devcontainer.json
+index 1c805fe..32142ed 100644
+--- a/.devcontainer/devcontainer.json
++++ b/.devcontainer/devcontainer.json
+@@ -15,7 +15,6 @@
+         "type=bind,source=${localWorkspaceFolder}/.devcontainer,target=/workspaces/local/.devcontainer,readonly",
+         "type=bind,source=${localWorkspaceFolder}/.vscode,target=/workspaces/local/.vscode,readonly",
+         "type=bind,source=${localWorkspaceFolder}/.claude,target=/workspaces/local/.claude,readonly",
+-        "type=bind,source=${localWorkspaceFolder}/zephyr.code-workspace,target=/workspaces/local/zephyr.code-workspace,readonly",
+         // Claude's login and history. Separate from ~/.claude on the host.
+         "type=volume,source=xp200-claude,target=/root/.claude"
+     ],
+@@ -62,7 +61,6 @@
+                 "hbenl.vscode-test-explorer",
+                 "redhat.vscode-yaml",
+                 "IBM.output-colorizer",
+-                "spmeesseman.vscode-taskexplorer",
+                 "markis.code-coverage",
+                 "EditorConfig.EditorConfig",
+                 "bierner.markdown-mermaid",
+diff --git a/.vscode/settings.json b/.vscode/settings.json
+index 9e1652d..d434b07 100644
+--- a/.vscode/settings.json
++++ b/.vscode/settings.json
+@@ -1,11 +1,22 @@
+ {
++    // Choose the device with "CMake: Select Configure Preset", then "CMake: Build".
++    "cmake.configureOnOpen": false,
++    "cmake.configureOnEdit": false,
+     "cmake.languageSupport.enableFileAPI": true,
+-    // "cmake.sourceDirectory": "${workspaceFolder}/XP200_RTU_HID",
+-    "devicetree.defaultBoard": "esp32_devkitc",
++    "cmake.options.statusBarVisibility": "visible",
++
++    // The style is in .clang-format.
++    "[cpp]": {
++        "editor.defaultFormatter": "seaube.clangformat",
++        "editor.formatOnSave": true
++    },
++
++    // Zephyr is in the container's image, not in this repo.
+     "devicetree.west": "west",
+-    "devicetree.zephyr": "${workspaceFolder}/zephyr",
++    "devicetree.zephyr": "/workspaces/zephyr",
+     "devicetree.bindings": [
+-        "${zephyrBase}/dts/bindings",
+-        "${zephyrBase}/../nrf/dts/bindings"
+-    ]
+-}
+\ No newline at end of file
++        "${zephyrBase}/dts/bindings"
++    ],
++    // Only used for overlays that aren't named after a board.
++    "devicetree.defaultBoard": "esp32s3_rs485_can_procpu"
++}
+diff --git a/.vscode/tasks.json b/.vscode/tasks.json
+new file mode 100644
+index 0000000..86683b3
+--- /dev/null
++++ b/.vscode/tasks.json
+@@ -0,0 +1,65 @@
++{
++    // The normal firmware isn't here: choose a device in CMakePresets.json.
++    "version": "2.0.0",
++    "tasks": [
++        {
++            "label": "Run the tests",
++            "detail": "All except those of the whole firmware and on QEMU, see README.md",
++            "type": "shell",
++            "command": "west twister -T tests -p native_sim && pytest -p no:cacheprovider tests/simulator tests/page tests/misra tests/buildweb",
++            "group": {
++                "kind": "test",
++                "isDefault": true
++            },
++            "problemMatcher": []
++        },
++        {
++            "label": "Build the web version for a board",
++            "detail": "The firmware with Wi-Fi, and its bootloader",
++            "type": "process",
++            "command": "scripts/buildweb.sh",
++            "args": ["${input:webBoard}"],
++            "options": {
++                "cwd": "${workspaceFolder}"
++            },
++            "group": "build",
++            "problemMatcher": []
++        },
++        {
++            "label": "Start the simulated drive",
++            "detail": "For the firmware that runs on this computer. Start that first",
++            "type": "process",
++            "command": "scripts/drivesimulator.py",
++            "args": ["--serial", "${input:drivePort}"],
++            "options": {
++                "cwd": "${workspaceFolder}"
++            },
++            "isBackground": true,
++            "problemMatcher": []
++        }
++    ],
++    "inputs": [
++        {
++            "id": "webBoard",
++            "description": "Which board?",
++            "type": "pickString",
++            "options": [
++                {
++                    "label": "Waveshare ESP32-S3-RS485-CAN",
++                    "value": "esp32s3_rs485_can/esp32s3/procpu"
++                },
++                {
++                    "label": "ESP32-S3-DevKitC",
++                    "value": "esp32s3_devkitc/esp32s3/procpu"
++                }
++            ],
++            "default": "esp32s3_rs485_can/esp32s3/procpu"
++        },
++        {
++            "id": "drivePort",
++            "description": "The uart2 port that the firmware printed when it started",
++            "type": "promptString",
++            "default": "/dev/pts/"
++        }
++    ]
++}
+diff --git a/zephyr.code-workspace b/zephyr.code-workspace
+deleted file mode 100644
+index 62c5c91..0000000
+--- a/zephyr.code-workspace
++++ /dev/null
+@@ -1,390 +0,0 @@
+-{
+-	"folders": [
+-		{
+-			"path": "."
+-		}
+-	],
+-	"settings": {
+-		// Hush CMake
+-		"cmake.configureOnOpen": false,
+-		"cmake.configureSettings": {
+-			"CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+-		},
+-		"cmake.configureOnEdit": false,
+-		// File Associations
+-		"files.associations": {
+-			"algorithm": "cpp",
+-			"array": "cpp",
+-			"atomic": "cpp",
+-			"bit": "cpp",
+-			"bitset": "cpp",
+-			"cctype": "cpp",
+-			"charconv": "cpp",
+-			"chrono": "cpp",
+-			"clocale": "cpp",
+-			"cmath": "cpp",
+-			"compare": "cpp",
+-			"concepts": "cpp",
+-			"condition_variable": "cpp",
+-			"csetjmp": "cpp",
+-			"cstdarg": "cpp",
+-			"cstddef": "cpp",
+-			"cstdint": "cpp",
+-			"cstdio": "cpp",
+-			"cstdlib": "cpp",
+-			"cstring": "cpp",
+-			"ctime": "cpp",
+-			"cwchar": "cpp",
+-			"cwctype": "cpp",
+-			"deque": "cpp",
+-			"exception": "cpp",
+-			"format": "cpp",
+-			"forward_list": "cpp",
+-			"fstream": "cpp",
+-			"functional": "cpp",
+-			"initializer_list": "cpp",
+-			"iomanip": "cpp",
+-			"ios": "cpp",
+-			"iosfwd": "cpp",
+-			"iostream": "cpp",
+-			"istream": "cpp",
+-			"iterator": "cpp",
+-			"limits": "cpp",
+-			"list": "cpp",
+-			"locale": "cpp",
+-			"map": "cpp",
+-			"memory": "cpp",
+-			"mutex": "cpp",
+-			"new": "cpp",
+-			"numbers": "cpp",
+-			"numeric": "cpp",
+-			"optional": "cpp",
+-			"ostream": "cpp",
+-			"queue": "cpp",
+-			"random": "cpp",
+-			"ranges": "cpp",
+-			"ratio": "cpp",
+-			"semaphore": "cpp",
+-			"set": "cpp",
+-			"span": "cpp",
+-			"sstream": "cpp",
+-			"stack": "cpp",
+-			"stdexcept": "cpp",
+-			"stop_token": "cpp",
+-			"streambuf": "cpp",
+-			"string": "cpp",
+-			"system_error": "cpp",
+-			"thread": "cpp",
+-			"tuple": "cpp",
+-			"type_traits": "cpp",
+-			"typeinfo": "cpp",
+-			"unordered_map": "cpp",
+-			"unordered_set": "cpp",
+-			"utility": "cpp",
+-			"variant": "cpp",
+-			"vector": "cpp",
+-			"xfacet": "cpp",
+-			"xhash": "cpp",
+-			"xiosbase": "cpp",
+-			"xlocale": "cpp",
+-			"xlocbuf": "cpp",
+-			"xlocinfo": "cpp",
+-			"xlocmes": "cpp",
+-			"xlocmon": "cpp",
+-			"xlocnum": "cpp",
+-			"xloctime": "cpp",
+-			"xmemory": "cpp",
+-			"xstring": "cpp",
+-			"xtr1common": "cpp",
+-			"xtree": "cpp",
+-			"xutility": "cpp",
+-			"*.tcc": "cpp",
+-			"memory_resource": "cpp",
+-			"string_view": "cpp",
+-			"cinttypes": "cpp",
+-			"ztest.h": "c",
+-			"hash_map": "cpp",
+-			"lvgl.h": "c",
+-			"lv_examples.h": "c",
+-			"lv_obj.h": "c"
+-		},
+-		"cmake.enabledOutputParsers": [
+-			"cmake",
+-			"gcc",
+-			"gnuld",
+-			"msvc",
+-			"ghs",
+-			"diab",
+-			"iar"
+-		],
+-		"cmake.options.statusBarVisibility": "visible",
+-		"cmake.sourceDirectory": "${workspaceFolder}",
+-		"cortex-debug.armToolchainPrefix": "arm-none-eabi",
+-		"cortex-debug.openocdPath": "/usr/bin/openocd",
+-		"cortex-debug.variableUseNaturalFormat": true,
+-		"editor.detectIndentation": false,
+-		"editor.defaultFormatter": "seaube.clangformat",
+-		"editor.formatOnSave": true,
+-		"C_Cpp.default.intelliSenseMode": "linux-clang-arm",
+-		"C_Cpp.codeFolding": "disabled",
+-		"devicetree.defaultBoard": "esp32_devkitc",
+-		"devicetree.west": "west",
+-		"devicetree.zephyr": "zephyr",
+-		// "devicetree.bindings": [
+-		//     "${zephyrBase}/dts/bindings",
+-		//     "${zephyrBase}/../nrf/dts/bindings"
+-		// ],
+-		"[cpp]": {
+-			"editor.defaultFormatter": "seaube.clangformat"
+-		}
+-	},
+-	"tasks": {
+-		"version": "2.0.0",
+-		"tasks": [
+-			{
+-				"label": "Build blackpill_f411ce",
+-				"type": "shell",
+-				"group": {
+-					"kind": "build",
+-					"isDefault": true
+-				},
+-				"command": "west",
+-				"args": [
+-					"build",
+-					"-p",
+-					"auto",
+-					"-b",
+-					"blackpill_f411ce",
+-				],
+-				"problemMatcher": [
+-					"$gcc"
+-				],
+-			},
+-			// {
+-			// 	"label": "Build ESP32 S3",
+-			// 	"type": "shell",
+-			// 	"group": {
+-			// 		"kind": "build",
+-			// 		"isDefault": true
+-			// 	},
+-			// 	"command": "west",
+-			// 	"args": [
+-			// 		"build",
+-			// 		"-p",
+-			// 		"auto",
+-			// 		"-b",
+-			// 		"esp32s3_devkitm",
+-			// 	],
+-			// 	"problemMatcher": [
+-			// 		"$gcc"
+-			// 	],
+-			// },
+-			{
+-				"label": "Clean",
+-				"type": "shell",
+-				"group": {
+-					"kind": "build",
+-					"isDefault": true
+-				},
+-				"command": "west",
+-				"args": [
+-					"build",
+-					"-t",
+-					"pristine",
+-				],
+-				"problemMatcher": [
+-					"$gcc"
+-				],
+-			},
+-			{
+-				"label": "OpenOCD stm32f411ce Flash",
+-				"type": "shell",
+-				"command": "openocd",
+-				"args": [
+-					"-s",
+-					"/workspaces/local/zephyr/boards/weact/blackpill_f411ce/support",
+-					"-s",
+-					"/opt/toolchains/zephyr-sdk-0.16.5/sysroots/x86_64-pokysdk-linux/usr/share/openocd/scripts",
+-					"-f",
+-					"/workspaces/local/boards//stm32f411ce.openocd.cfg",
+-					"-c",
+-					"init",
+-					"-c",
+-					"targets",
+-					"-c",
+-					"reset halt",
+-					"-c",
+-					"flash write_image erase /workspaces/local/build/zephyr/zephyr.hex",
+-					"-c",
+-					"reset run",
+-					"-c",
+-					"shutdown"
+-				],
+-				"dependsOn": "Build blackpill_f411ce"
+-			},
+-			// {
+-			// 	"label": "West Flash Openocd",
+-			// 	"type": "shell",
+-			// 	"command": "west",
+-			// 	"args": [
+-			// 		"flash",
+-			// 		"--runner",
+-			// 		"openocd"
+-			// 	],
+-			// 	"problemMatcher": [
+-			// 		"$gcc"
+-			// 	]
+-			// },
+-			{
+-				"label": "GUI Config",
+-				"type": "shell",
+-				"command": "west",
+-				"args": [
+-					"build",
+-					"-t",
+-					"guiconfig"
+-				],
+-			}
+-		],
+-		"inputs": [
+-			{
+-				"id": "board",
+-				"type": "pickString",
+-				"default": "rpi_pico",
+-				"description": "See https://docs.zephyrproject.org/latest/boards/index.html",
+-				"options": [
+-					"rpi_pico",
+-					"esp32_devkitc/esp32/procpu",
+-					"qemu_cortex_m3"
+-				]
+-			},
+-			{
+-				"id": "pristine",
+-				"type": "pickString",
+-				"description": "Choose when to run a pristine build",
+-				"default": "auto",
+-				"options": [
+-					"auto",
+-					"always",
+-					"never"
+-				]
+-			}
+-		]
+-	},
+-	"launch": {
+-		"version": "0.2.0",
+-		"configurations": [
+-			{
+-				"name": "Launch",
+-				"device": "blackpill_f411ce",
+-				"cwd": "/workspaces/local",
+-				"executable": "build/zephyr/zephyr.elf",
+-				"request": "launch",
+-				"type": "cortex-debug",
+-				// "runToEntryPoint": "main",
+-				//"breakAfterReset": true,
+-				//"showDevDebugOutput": "raw",
+-				"servertype": "openocd",
+-				"liveWatch": {
+-					"enabled": true,
+-					"samplesPerSecond": 4
+-				},
+-				"configFiles": [
+-					"/workspaces/local/boards/stm32f411ce.openocd.cfg"
+-				],
+-				"swoConfig": {
+-					"enabled": true,
+-					"source": "probe",
+-					"swoFrequency": 2000000,
+-					"cpuFrequency": 72000000,
+-					"decoders": [
+-						{
+-							"port": 0,
+-							"type": "console",
+-							"label": "SWO output",
+-							"encoding": "ascii"
+-						}
+-					]
+-				},
+-				"gdbPath": "/opt/toolchains/zephyr-sdk-0.16.5/arm-zephyr-eabi/bin/arm-zephyr-eabi-gdb"
+-				//"preLaunchTask": "West Build"
+-			},
+-			{
+-				"name": "Launch pyOCD",
+-				"device": "blackpill_f411ce",
+-				"cwd": "/workspaces/local",
+-				"executable": "build/zephyr/zephyr.elf",
+-				"request": "launch",
+-				"type": "cortex-debug",
+-				"runToEntryPoint": "main",
+-				//"breakAfterReset": true,
+-				//"showDevDebugOutput": "raw",
+-				"servertype": "pyocd",
+-				"liveWatch": {
+-					"enabled": true,
+-					"samplesPerSecond": 4
+-				},
+-				"configFiles": [
+-					"/workspaces/local/boards/weact/blackpill_f411ce_RPM/stm32f411ce.openocd.cfg"
+-				],
+-				// "configFiles":[
+-				// 	"/workspaces/local/boards/stm32f411ce.openocd.cfg"
+-				// ],
+-				"gdbPath": "/opt/toolchains/zephyr-sdk-0.16.5/arm-zephyr-eabi/bin/arm-zephyr-eabi-gdb"
+-				//"preLaunchTask": "West Build"
+-			},
+-			{
+-				"name": "Attach",
+-				"device": "blackpill_f411ce",
+-				"cwd": "/workspaces/local",
+-				"executable": "build/zephyr/zephyr.elf",
+-				"request": "attach",
+-				"type": "cortex-debug",
+-				"runToEntryPoint": "main",
+-				"servertype": "openocd",
+-				"gdbPath": "/opt/toolchains/zephyr-sdk-0.16.5/arm-zephyr-eabi/bin/arm-zephyr-eabi-gdb"
+-			},
+-			{
+-				"name": "Debug Test",
+-				"device": "qemu-cortex-m3",
+-				"cwd": "/workspaces/local/test",
+-				"executable": "/workspaces/local/build/zephyr/zephyr.elf",
+-				"request": "launch",
+-				"cpu": "cortex-m3",
+-				"type": "cortex-debug",
+-				"runToEntryPoint": "main",
+-				"servertype": "qemu",
+-				"gdbPath": "${env:ZEPHYR_SDK}/arm-zephyr-eabi-gdb.exe",
+-				"preLaunchTask": "Build Test"
+-			},
+-			// {
+-			// 	"name": "Run Test",
+-			// 	"device": "qemu-cortex-m3",
+-			// 	"cwd": "/workspaces/local/test",
+-			// 	"executable": "/workspaces/local/build/zephyr/zephyr.elf",
+-			// 	"request": "launch",
+-			// 	"type": "",
+-			// 	"runToEntryPoint": "main",
+-			// 	"servertype": "qemu",
+-			// 	"gdbPath": "${env:ZEPHYR_SDK}/arm-zephyr-eabi-gdb.exe",
+-			// 	"preLaunchTask": "Build Test"
+-			// },
+-		]
+-	},
+-	"extensions": {
+-		"recommendations": [
+-			"ms-vscode.cpptools-extension-pack",
+-			"ms-python.python",
+-			"ms-vscode.vscode-embedded-tools",
+-			"ms-vscode.vscode-serial-monitor",
+-			"marus25.cortex-debug",
+-			"donjayamanne.python-environment-manager",
+-			"trond-snekvik.kconfig-lang",
+-			"nordic-semiconductor.nrf-kconfig",
+-			"spmeesseman.vscode-taskexplorer",
+-			"sanaajani.taskrunnercode",
+-			"actboy168.tasks",
+-			"trond-snekvik.devicetree"
+-		]
+-	}
+-}
+\ No newline at end of file

@@ -57,12 +57,14 @@ namespace Spindle
 		[[nodiscard]] bool SetGears(const Gears &someGears);
 		// Someone is typing.
 		void NoteConsole();
+		void Publish(const NetworkStatus &aStatus);
 
 		// For the control thread. These never wait.
 		[[nodiscard]] std::optional<Request> TakeRequest();
 		void Reply(bool anIsDone);
 		void Publish(const Snapshot &aSnapshot);
 		void Publish(const Changes &someChanges);
+		[[nodiscard]] NetworkStatus GetNetwork();
 		// Whether that happened since the last time.
 		[[nodiscard]] bool TakeConsoleActivity();
 		[[nodiscard]] bool TakeMessageActivity();
@@ -78,6 +80,7 @@ namespace Spindle
 		k_spinlock myLock{}; // for the copies
 		Changes myChanges;
 		Snapshot mySnapshot{};
+		NetworkStatus myNetwork;
 		std::atomic<bool> myIsConsoleActive{false};
 		std::atomic<bool> myIsMessageSent{false};
 	};

@@ -36,7 +36,8 @@ namespace Spindle
 		[[nodiscard]] bool SetGears(const Gears &someGears) override;
 		[[nodiscard]] Preferences GetPreferences() override;
 		[[nodiscard]] bool Store(const Preferences &somePreferences) override;
-		[[nodiscard]] bool IsAccessPoint() override;
+		void WriteNetworks(Sink &aSink) override;
+		void NoteUse() override;
 		[[nodiscard]] std::uint32_t ReadLog(std::uint32_t aPosition, Sink &aSink) override;
 		[[nodiscard]] bool WriteFirmware(std::uint32_t aPosition, std::string_view someBytes) override;
 		[[nodiscard]] bool FinishFirmware() override;
@@ -47,7 +48,7 @@ namespace Spindle
 		[[nodiscard]] std::string_view GetVersion() override;
 
 	private:
-		static constexpr std::size_t stackSize{4096U};
+		static constexpr std::size_t stackSize{8192U}; // also starts Wi-Fi
 
 		static void Run(void *aTask, void *, void *) noexcept;
 		static void RestartLater(k_work *) noexcept;
@@ -68,7 +69,7 @@ namespace Spindle
 		Port *myPort;
 		std::atomic<bool> myIsReady{false};
 		std::atomic<bool> myIsLoginNoted{false};
-		bool myAreGearsSet{false};
+		std::atomic<bool> myIsInUse{false}; // since the last pass
 	};
 }
 

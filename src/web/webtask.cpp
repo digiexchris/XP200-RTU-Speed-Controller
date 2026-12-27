@@ -60,6 +60,16 @@ namespace Spindle
 			myLastGears = myPreferences.myGears;
 		}
 		myIsReady = true;
+		// Before the network, because Wi-Fi may take long to start. The shown speeds depend on
+		// the gears.
+		while (!myPort->SetGears(myLastGears))
+		{
+			// The control thread isn't running yet.
+			static_cast<void>(k_msleep(passTimeMs));
+		}
+		NetworkStatus status;
+		status.myMode = NetworkMode::Starting;
+		myPort->Publish(status);
 		myNetwork.Start(GetPreferences());
 		if (!StartWebServer(mySite))
 		{
@@ -70,7 +80,8 @@ namespace Spindle
 		while (true)
 		{
 			// k_uptime_delta also sets last to the time now.
-			myNetwork.Update(static_cast<std::uint32_t>(k_uptime_delta(&last)));
+			myNetwork.Update(myIsInUse.exchange(false), static_cast<std::uint32_t>(k_uptime_delta(&last)));
+			myPort->Publish(myNetwork.GetStatus());
 			Tend();
 			static_cast<void>(k_msleep(passTimeMs));
 		}
@@ -78,13 +89,6 @@ namespace Spindle
 
 	void WebTask::Tend()
 	{
-		if (!myAreGearsSet)
-		{
-			// Fails while the control thread isn't running yet.
-			myAreGearsSet = myPort->SetGears(myLastGears);
-			return;
-		}
-
 		// Someone may be pressing the gear buttons, so wait until the gear stays the same.
 		const Gears gears{myPort->GetSnapshot().myGears};
 		const bool isSteady{gears == myLastGears};
@@ -141,7 +145,8 @@ namespace Spindle
 		return StorePreferences(myPreferences);
 	}
 
-	bool WebTask::IsAccessPoint() { return myNetwork.IsAccessPoint(); }
+	void WebTask::WriteNetworks(Sink &aSink) { Network::WriteNetworks(aSink); }
+	void WebTask::NoteUse() { myIsInUse = true; }
 	std::uint32_t WebTask::ReadLog(std::uint32_t aPosition, Sink &aSink) { return Spindle::ReadLog(aPosition, aSink); }
 	bool WebTask::WriteFirmware(std::uint32_t aPosition, std::string_view someBytes) { return myUpgrade.Write(aPosition, someBytes); }
 	bool WebTask::FinishFirmware() { return myUpgrade.Finish(); }

@@ -175,6 +175,47 @@ namespace Spindle
 			}
 		}
 
+		// The address, in two halves because it is too long for one line. Or why there is none.
+		Screen ComposeNetwork(const NetworkStatus &aStatus)
+		{
+			Screen screen{};
+			Writer title{screen.myTitle.data(), Screen::largeLength};
+			Writer value{screen.myValue.data(), Screen::largeLength};
+			Writer footer{screen.myFooter.data(), Screen::smallLength};
+			const bool isConnected{(aStatus.myMode == NetworkMode::Joined) || (aStatus.myMode == NetworkMode::AccessPoint)};
+			if (isConnected && HasAddress(aStatus))
+			{
+				title.AddNumber(static_cast<std::int32_t>(aStatus.myAddress[0]));
+				title.AddText(".");
+				title.AddNumber(static_cast<std::int32_t>(aStatus.myAddress[1]));
+				title.AddText(".");
+				value.AddNumber(static_cast<std::int32_t>(aStatus.myAddress[2]));
+				value.AddText(".");
+				value.AddNumber(static_cast<std::int32_t>(aStatus.myAddress[3]));
+				footer.AddText(std::string_view{aStatus.myName.data()});
+			}
+			else
+			{
+				title.AddText((aStatus.myMode == NetworkMode::None) ? "NO WI-FI" : "WI-FI");
+				switch (aStatus.myMode)
+				{
+				case NetworkMode::None:
+					break;
+				case NetworkMode::Starting:
+					footer.AddText("Starting");
+					break;
+				case NetworkMode::Joining:
+					footer.AddText("Joining");
+					break;
+				case NetworkMode::Joined:
+				case NetworkMode::AccessPoint:
+					footer.AddText("No address");
+					break;
+				}
+			}
+			return screen;
+		}
+
 		std::int32_t GetMagnitude(std::int32_t aNumber)
 		{
 			constexpr std::int32_t max{std::numeric_limits<std::int32_t>::max()};
@@ -188,7 +229,7 @@ namespace Spindle
 		return (aView.mySpeed == anOther.mySpeed) && (aView.mySelectedSpeed == anOther.mySelectedSpeed) &&
 			   (aView.mySpeedPercent == anOther.mySpeedPercent) && (aView.myJogPercent == anOther.myJogPercent) && (static_cast<std::uint32_t>(aView.myDetail) == static_cast<std::uint32_t>(anOther.myDetail)) &&
 			   (aView.myState == anOther.myState) && (aView.myAdvice == anOther.myAdvice) && (aView.myIsConnected == anOther.myIsConnected) &&
-			   (aView.myIsReversed == anOther.myIsReversed) && (aView.myIsManual == anOther.myIsManual) && (aView.myNotice == anOther.myNotice);
+			   (aView.myIsReversed == anOther.myIsReversed) && (aView.myIsManual == anOther.myIsManual) && (aView.myNotice == anOther.myNotice) && (aView.myNetwork == anOther.myNetwork);
 	}
 
 	View MakeView(const Machine &aMachine, const DriveStatus &aStatus)
@@ -209,6 +250,10 @@ namespace Spindle
 
 	Screen Compose(const View &aView)
 	{
+		if (aView.myNetwork.has_value())
+		{
+			return ComposeNetwork(*aView.myNetwork);
+		}
 		Screen screen{};
 		Writer title{screen.myTitle.data(), Screen::largeLength};
 		title.AddText(GetTitle(aView));

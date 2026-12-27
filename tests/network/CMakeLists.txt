@@ -7,4 +7,5 @@ project(network_test)
 
 target_include_directories(app PRIVATE ../../src)
 target_sources(app PRIVATE src/main.cpp src/fakewifi.c ../../src/web/network.cpp ../../src/service/networkplan.cpp
+	../../src/service/networklist.cpp ../../src/service/networkstatus.cpp
 	../../src/service/preferences.cpp ../../src/service/gears.cpp ../../src/service/sink.cpp ../../src/service/words.cpp)

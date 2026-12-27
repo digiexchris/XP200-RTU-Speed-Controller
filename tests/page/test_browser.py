@@ -294,8 +294,45 @@ def test_commands(page):
     open_tab(page, "commands")
     page.click("[data-command=status]")
     expect(page.locator("#command-text")).to_contain_text("Alarm code: 0")
+    expect(page.locator("#command-text")).to_contain_text("Network: no Wi-Fi")
     page.click("[data-command=inputs]")
     expect(page.locator("#command-text")).to_contain_text("E-stop: closed (released)")
+
+
+def test_choose_a_network(page):
+    """This computer has no Wi-Fi that the panel could use, so the answers are made up."""
+    page.route("**/networks", lambda route: route.fulfill(body="-45,secured,Shop\n-70,open,Cafe\n"))
+    log_in_first_time(page)
+    open_tab(page, "settings")
+    choices = page.locator("#network-list option")
+    expect(choices).to_have_text(["Choose one, or type its name below", "Shop (strong)", "Cafe (fair, no password)"])
+
+    page.select_option("#network-list", "Shop")
+    expect(page.locator("#network-name")).to_have_value("Shop")
+    page.click("#network-form button.main")
+    expect(page.locator("#dialog")).to_be_hidden()  # it needs a password
+    page.fill("#network-password", "carbide insert")
+    page.select_option("#network-list", "Cafe")
+    expect(page.locator("#network-password")).to_have_value("")
+    page.click("#network-form button.main")
+    page.click("#dialog-cancel")
+
+    # A hidden one.
+    page.fill("#network-name", "Back office")
+    expect(page.locator("#network-list")).to_have_value("")
+    page.fill("#network-password", "carbide insert")
+    page.click("#network-form button.main")
+    page.click("#dialog-cancel")
+    open_tab(page, "log")
+    open_tab(page, "settings")
+    expect(page.locator("#network-name")).to_have_value("Back office")
+
+
+def test_no_networks_found(page):
+    log_in_first_time(page)
+    open_tab(page, "settings")
+    expect(page.locator("#network-name")).to_be_enabled()
+    expect(page.locator("#network-choice")).to_be_hidden()
 
 
 def test_settings(page, tmp_path):

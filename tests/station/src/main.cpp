@@ -218,6 +218,33 @@ ZTEST(station, test_panel_runs_the_spindle)
 	zassert_false(protocol->IsEnabled());
 }
 
+ZTEST(station, test_alarm_clear_and_both_jog_buttons_show_the_network)
+{
+	Spindle::NetworkStatus network{};
+	network.myMode = Spindle::NetworkMode::Joined;
+	network.myAddress = {10U, 0U, 0U, 12U};
+	port.Publish(network);
+	k_msleep(30);
+	zassert_true(port.GetSnapshot().myNetwork == network);
+	zassert_false(shown.myNetwork.has_value());
+
+	pins.myIsAlarmClearClosed = true;
+	k_msleep(50);
+	pins.myIsJogForwardClosed = true;
+	k_msleep(50);
+	zassert_false(shown.myNetwork.has_value());
+	pins.myIsJogReverseClosed = true;
+	k_msleep(50);
+	zassert_true(shown.myNetwork.has_value());
+	zassert_true(shown.myNetwork.value() == network);
+	zassert_equal(shown.myState, State::Stopped, "the motor stays off");
+
+	pins.myIsJogReverseClosed = false;
+	k_msleep(50);
+	zassert_false(shown.myNetwork.has_value(), "until one of them is released");
+	zassert_equal(shown.myState, State::Stopped);
+}
+
 ZTEST(station, test_messages_are_sent_by_the_drives_thread)
 {
 	replyTimeMs = 20;

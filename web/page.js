@@ -493,11 +493,32 @@ onSubmit("command-form", async () => {
 
 // ---- Settings ----
 
+let networks = []; // in range when the panel started
+
 async function showNetwork() {
-  const [mode, name] = (await ask("/network")).split("\n");
-  $("network-now").textContent = mode === "network" ? "Set to join " + (name || "a network") + "." : name ? "The panel has its own network now, because it couldn't join " + name + "." : "The panel has its own network now, XP200-panel.";
-  $("network-name").value = name;
+  const answer = await ask("/network");
+  networks = parseNetworks(await ask("/networks"));
+  $("network-now").textContent = describeNetwork(answer);
+  $("network-name").value = answer.split("\n")[2];
+  $("network-choice").hidden = networks.length === 0;
+  $("network-list").replaceChildren(element("option", { value: "", textContent: "Choose one, or type its name below" }),
+    ...networks.map((network) => element("option", { value: network.name, textContent: describeSignal(network) })));
 }
+
+// Without its password, the panel would take it for an open network.
+function choose(network) {
+  $("network-password").required = network !== undefined && !network.open;
+}
+$("network-list").addEventListener("change", () => {
+  const network = networks.find((item) => item.name === $("network-list").value);
+  $("network-name").value = network ? network.name : "";
+  $("network-password").value = "";
+  choose(network);
+});
+$("network-name").addEventListener("input", () => {
+  $("network-list").value = "";
+  choose(undefined);
+});
 
 async function restart(message) {
   await ask("/restart");
@@ -511,7 +532,7 @@ async function setNetwork(name, password, message) {
     await restart(message);
   }
 }
-onSubmit("network-form", () => setNetwork($("network-name").value, $("network-password").value, "The panel joins " + $("network-name").value + ". Its address there is in the log, and usually also http://xp200.local. If it can't join, it makes its own network after 20 seconds."));
+onSubmit("network-form", () => setNetwork($("network-name").value, $("network-password").value, "The panel joins " + $("network-name").value + ". It is then usually at http://xp200.local. To see its address on the display, hold alarm clear and then both jog buttons. If it can't join, it makes its own network again after about half a minute."));
 onClick("network-none", () => setNetwork("", "", "The panel makes its own network, XP200-panel. Its address there is http://192.168.4.1."));
 onSubmit("access-form", async () => {
   await ask("/access-point", $("access-password").value);
@@ -582,7 +603,7 @@ const openers = {
   parameters: async () => { if (!values && state.connected) { await readValues(); } },
   gears: () => fill(["reduction-output", "reduction-input", "gear-add", "gear-save"], async () => { await loadGears(); $("gears-note").textContent = ""; showGears(); }),
   log: updateLog,
-  settings: () => fill(["network-name", "network-password"], showNetwork),
+  settings: () => fill(["network-list", "network-name", "network-password"], showNetwork),
 };
 
 async function openTab(name) {

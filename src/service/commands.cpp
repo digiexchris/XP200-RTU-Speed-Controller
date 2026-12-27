@@ -100,6 +100,64 @@ namespace Spindle
 			WriteNumber(aSink, static_cast<std::int32_t>(magnitude % tenths));
 		}
 
+		void ShowNetwork(const NetworkStatus &aStatus, Sink &aSink)
+		{
+			aSink.Write("Network: ");
+			switch (aStatus.myMode)
+			{
+			case NetworkMode::None:
+				aSink.Write("no Wi-Fi");
+				break;
+			case NetworkMode::Starting:
+				aSink.Write("starting");
+				break;
+			case NetworkMode::Joining:
+				aSink.Write("joining ");
+				break;
+			case NetworkMode::Joined:
+				aSink.Write("joined ");
+				break;
+			case NetworkMode::AccessPoint:
+				aSink.Write("its own, ");
+				break;
+			}
+			aSink.Write(std::string_view{aStatus.myName.data()});
+			aSink.Write("\n");
+			if ((aStatus.myMode == NetworkMode::Joined) || (aStatus.myMode == NetworkMode::AccessPoint))
+			{
+				aSink.Write(HasAddress(aStatus) ? "Address: http://" : "Address: none yet");
+				WriteAddress(aSink, aStatus);
+				aSink.Write("\n");
+			}
+		}
+
+		void WriteContact(Sink &aSink, std::string_view aName, bool anIsClosed)
+		{
+			aSink.Write(aName);
+			aSink.Write(anIsClosed ? ": closed\n" : ": open\n");
+		}
+
+		void WritePins(const Pins &somePins, Sink &aSink)
+		{
+			aSink.Write(somePins.myIsEStopOpen ? "E-stop: open (pressed)\n" : "E-stop: closed (released)\n");
+			WriteContact(aSink, "Switch at Fwd", somePins.myIsForwardClosed);
+			WriteContact(aSink, "Switch at Rev", somePins.myIsReverseClosed);
+			WriteContact(aSink, "Jog forward", somePins.myIsJogForwardClosed);
+			WriteContact(aSink, "Jog reverse", somePins.myIsJogReverseClosed);
+			WriteContact(aSink, "Hold", somePins.myIsHoldClosed);
+			WriteContact(aSink, "Alarm clear", somePins.myIsAlarmClearClosed);
+			WriteContact(aSink, "Next gear", somePins.myIsNextGearClosed);
+			WriteContact(aSink, "Previous gear", somePins.myIsPreviousGearClosed);
+			WriteValue(aSink, "Encoder", somePins.myEncoderCount, "");
+		}
+
+		bool ShowInputs(Backend &aBackend, Sink &aSink)
+		{
+			WritePins(aBackend.GetSnapshot().myPins, aSink);
+			return true;
+		}
+
+		// The drive comes last, because it may not answer.
 		bool ShowStatus(Backend &aBackend, Sink &aSink)
 		{
 			constexpr std::uint32_t speedAddress{0x00U};
@@ -109,11 +167,14 @@ namespace Spindle
 			constexpr std::size_t loadCount{4U};
 			constexpr std::size_t currentIndex{2U};
 
-			const Snapshot snapshot{aBackend.GetSnapshot()};
+			Snapshot snapshot{aBackend.GetSnapshot()};
+			snapshot.myView.myNetwork.reset(); // it has lines of its own
 			aSink.Write("Panel: ");
 			aSink.Write(std::string_view{Compose(snapshot.myView).myTitle.data()});
 			aSink.Write("\n");
 			WriteValue(aSink, "Longest control pass", static_cast<std::int32_t>(snapshot.myLongestPassMs), " ms");
+			ShowNetwork(snapshot.myNetwork, aSink);
+			WritePins(snapshot.myPins, aSink);
 
 			const Values speed{Read(aBackend, readStatusCode, speedAddress, one)};
 			bool isDone{ExplainValues(speed, aSink)};
@@ -149,26 +210,6 @@ namespace Spindle
 				}
 			}
 			return isDone;
-		}
-
-		void WriteContact(Sink &aSink, std::string_view aName, bool anIsClosed)
-		{
-			aSink.Write(aName);
-			aSink.Write(anIsClosed ? ": closed\n" : ": open\n");
-		}
-
-		bool ShowInputs(Backend &aBackend, Sink &aSink)
-		{
-			const Pins pins{aBackend.GetSnapshot().myPins};
-			aSink.Write(pins.myIsEStopOpen ? "E-stop: open (pressed)\n" : "E-stop: closed (released)\n");
-			WriteContact(aSink, "Switch at Fwd", pins.myIsForwardClosed);
-			WriteContact(aSink, "Switch at Rev", pins.myIsReverseClosed);
-			WriteContact(aSink, "Jog forward", pins.myIsJogForwardClosed);
-			WriteContact(aSink, "Jog reverse", pins.myIsJogReverseClosed);
-			WriteContact(aSink, "Hold", pins.myIsHoldClosed);
-			WriteContact(aSink, "Alarm clear", pins.myIsAlarmClearClosed);
-			WriteValue(aSink, "Encoder", pins.myEncoderCount, "");
-			return true;
 		}
 
 		// Many messages in a row make the drive's status less up to date.
@@ -575,7 +616,7 @@ namespace Spindle
 
 		const std::array<Description, 21U> descriptions{{
 			{"help", "this list", 1U, 1U, Name::Help, Origin::NewPage, false},
-			{"status", "what the drive is doing", 1U, 1U, Name::Status, Origin::NewPage, false},
+			{"status", "the network, the switch and buttons, and what the drive is doing", 1U, 1U, Name::Status, Origin::NewPage, false},
 			{"inputs", "the panel's contacts and encoder, to check the wiring", 1U, 1U, Name::Inputs, Origin::NewPage, false},
 			{"link", "send 20 messages and time the replies", 1U, 1U, Name::Link, Origin::NewPage, true},
 			{"params", "all of the drive's parameters", 1U, 1U, Name::Params, Origin::NewPage, true},

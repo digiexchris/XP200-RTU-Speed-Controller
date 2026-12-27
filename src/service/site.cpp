@@ -148,9 +148,38 @@ namespace Spindle
 			return aHost.Store(somePreferences) ? Status::Done : Refuse(Status::Refused, "Could not be stored", aSink);
 		}
 
+		std::string_view GetModeName(NetworkMode aMode)
+		{
+			std::string_view name{};
+			switch (aMode)
+			{
+			case NetworkMode::None:
+				name = "none";
+				break;
+			case NetworkMode::Starting:
+				name = "starting";
+				break;
+			case NetworkMode::Joining:
+				name = "joining";
+				break;
+			case NetworkMode::Joined:
+				name = "joined";
+				break;
+			case NetworkMode::AccessPoint:
+				name = "access point";
+				break;
+			}
+			return name;
+		}
+
+		// How it is connected, its address, and the network that it is set to join.
 		Status ShowNetwork(Host &aHost, Sink &aSink)
 		{
-			aSink.Write(aHost.IsAccessPoint() ? "access point\n" : "network\n");
+			const NetworkStatus status{aHost.GetBackend().GetSnapshot().myNetwork};
+			aSink.Write(GetModeName(status.myMode));
+			aSink.Write("\n");
+			WriteAddress(aSink, status);
+			aSink.Write("\n");
 			aSink.Write(std::string_view{aHost.GetPreferences().myNetwork.data()});
 			return Status::Done;
 		}
@@ -184,6 +213,7 @@ namespace Spindle
 
 	Status Site::Respond(std::string_view aPath, std::string_view aKey, std::string_view aBody, Sink &aSink)
 	{
+		myHost->NoteUse();
 		if (aPath == "/login")
 		{
 			return LogIn(aBody, aSink);
@@ -219,6 +249,10 @@ namespace Spindle
 		else if ((aPath == "/network") && aBody.empty())
 		{
 			status = ShowNetwork(*myHost, aSink);
+		}
+		else if (aPath == "/networks")
+		{
+			myHost->WriteNetworks(aSink);
 		}
 		else if (aPath == "/password")
 		{

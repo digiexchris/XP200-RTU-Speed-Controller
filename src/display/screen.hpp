@@ -6,10 +6,12 @@
 // What the display says. No Zephyr and no hardware.
 
 #include "machine/machine.hpp"
+#include "service/networkstatus.hpp"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 
 namespace Spindle
 {
@@ -29,6 +31,7 @@ namespace Spindle
 		bool myIsReversed{false};
 		bool myIsManual{false}; // the console has the controls
 		std::array<char, maxNoticeLength + 1U> myNotice{}; // shown instead of the last line, unless empty
+		std::optional<NetworkStatus> myNetwork{};		   // shown instead of everything else
 	};
 
 	[[nodiscard]] bool operator==(const View &aView, const View &anOther);

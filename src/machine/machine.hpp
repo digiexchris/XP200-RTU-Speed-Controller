@@ -238,6 +238,7 @@ namespace Spindle
 		Advice myAdvice{Advice::None};
 		Mode myMode{Mode::Normal};
 		bool myIsReleased{false}; // the switch is at Off and no jog button is pressed
+		bool myIsJogBlocked{false}; // by alarm clear, until the jog buttons are released
 		bool myIsReversed{false};
 		bool myIsHoldOn{false};
 		// Buttons already pressed at power-up don't count as presses.

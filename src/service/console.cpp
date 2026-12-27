@@ -36,7 +36,7 @@ namespace Spindle
 			const shell *myShell;
 		};
 
-		int Execute(const shell *aShell, std::size_t aCount, char **someWords)
+		int Execute(const shell *aShell, std::string_view aLine)
 		{
 			ShellSink sink{aShell};
 			if (theBackend == nullptr)
@@ -46,11 +46,20 @@ namespace Spindle
 			}
 			theShell = aShell;
 			theIsUsed = true;
-			const std::string_view line{(aCount > 1U) ? someWords[1] : "help"};
-			const bool isDone{RunCommand(line, Origin::Console, *theBackend, sink)};
+			const bool isDone{RunCommand(aLine, Origin::Console, *theBackend, sink)};
 			// Some commands take long.
 			theIsUsed = true;
 			return isDone ? 0 : -EINVAL;
+		}
+
+		int ExecuteDrive(const shell *aShell, std::size_t aCount, char **someWords)
+		{
+			return Execute(aShell, std::string_view{(aCount > 1U) ? someWords[1] : "help"});
+		}
+
+		int ExecuteStatus(const shell *aShell, std::size_t, char **)
+		{
+			return Execute(aShell, "status");
 		}
 	}
 
@@ -68,4 +77,5 @@ namespace Spindle
 }
 
 // Everything after "drive" arrives as one word.
-SHELL_CMD_ARG_REGISTER(drive, NULL, "The servo drive. Try: drive help", Spindle::Execute, 1, SHELL_OPT_ARG_RAW);
+SHELL_CMD_ARG_REGISTER(drive, NULL, "The servo drive. Try: drive help", Spindle::ExecuteDrive, 1, SHELL_OPT_ARG_RAW);
+SHELL_CMD_ARG_REGISTER(status, NULL, "The network, the switch and buttons, and the drive", Spindle::ExecuteStatus, 1, 0);

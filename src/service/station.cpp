@@ -57,10 +57,15 @@ namespace Spindle
 		Snapshot snapshot{};
 		snapshot.myPins = somePins;
 		snapshot.myGears = myGears;
+		snapshot.myNetwork = myPort->GetNetwork();
 		snapshot.myIsRestartNeeded = status.myIsRestartNeeded;
 		snapshot.myView = MakeView(myMachine, status);
 		ApplyGears(myGears, snapshot.myView);
 		snapshot.myView.myNotice = myNotice;
+		if (inputs.myIsAlarmClearPressed && inputs.myIsJogForwardPressed && inputs.myIsJogReversePressed)
+		{
+			snapshot.myView.myNetwork = snapshot.myNetwork;
+		}
 
 		myLongestPassMs = std::max(myLongestPassMs, static_cast<std::uint32_t>(k_uptime_delta(&start)));
 		snapshot.myLongestPassMs = myLongestPassMs;

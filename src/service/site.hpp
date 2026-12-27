@@ -46,7 +46,10 @@ namespace Spindle
 
 		[[nodiscard]] virtual Preferences GetPreferences() = 0;
 		[[nodiscard]] virtual bool Store(const Preferences &somePreferences) = 0;
-		[[nodiscard]] virtual bool IsAccessPoint() = 0;
+		// See NetworkList::Write.
+		virtual void WriteNetworks(Sink &aSink) = 0;
+		// Someone is using the page.
+		virtual void NoteUse() = 0;
 
 		// Writes what was logged after this position. Returns the next position.
 		[[nodiscard]] virtual std::uint32_t ReadLog(std::uint32_t aPosition, Sink &aSink) = 0;

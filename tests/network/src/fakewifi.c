@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 
+#define DT_DRV_COMPAT vnd_fake_wifi
+
 #include "fakewifi.h"
 
 #include <zephyr/net/ethernet.h>
@@ -11,7 +13,14 @@
 struct fake_wifi_state fake_wifi;
 
 static struct net_if *wifi_iface;
+static scan_result_cb_t scan_cb;
 static uint8_t mac[6] = {0x00, 0x00, 0x5E, 0x00, 0x53, 0x01};
+
+static int init(const struct device *dev)
+{
+	++fake_wifi.init_count;
+	return fake_wifi.init_result;
+}
 
 static void iface_init(struct net_if *iface)
 {
@@ -52,6 +61,21 @@ static int do_ap_enable(const struct device *dev, struct net_if *iface, struct w
 	return 0;
 }
 
+static int do_ap_disable(const struct device *dev, struct net_if *iface)
+{
+	++fake_wifi.access_point_stop_count;
+	return 0;
+}
+
+static int do_scan(const struct device *dev, struct net_if *iface, struct wifi_scan_params *params, scan_result_cb_t cb)
+{
+	++fake_wifi.search_count;
+	if (fake_wifi.search_result == 0) {
+		scan_cb = cb;
+	}
+	return fake_wifi.search_result;
+}
+
 static int do_send(const struct device *dev, struct net_pkt *pkt)
 {
 	return 0;
@@ -61,6 +85,8 @@ static const struct wifi_mgmt_ops ops = {
 	.connect = do_connect,
 	.disconnect = do_disconnect,
 	.ap_enable = do_ap_enable,
+	.ap_disable = do_ap_disable,
+	.scan = do_scan,
 };
 
 static const struct net_wifi_mgmt_offload api = {
@@ -69,7 +95,7 @@ static const struct net_wifi_mgmt_offload api = {
 	.wifi_mgmt_api = &ops,
 };
 
-ETH_NET_DEVICE_INIT(wlan0, "wlan", NULL, NULL, NULL, NULL, CONFIG_KERNEL_INIT_PRIORITY_DEFAULT, &api, NET_ETH_MTU);
+ETH_NET_DEVICE_DT_INST_DEFINE(0, init, NULL, NULL, NULL, CONFIG_WIFI_INIT_PRIORITY, &api, NET_ETH_MTU);
 
 void fake_wifi_set_connected(bool is_connected)
 {
@@ -78,4 +104,28 @@ void fake_wifi_set_connected(bool is_connected)
 	} else {
 		wifi_mgmt_raise_disconnect_result_event(wifi_iface, WIFI_REASON_DISCONN_UNSPECIFIED);
 	}
+}
+
+void fake_wifi_find(const char *ssid, int rssi, int security)
+{
+	struct wifi_scan_result result = {
+		.ssid_length = strlen(ssid),
+		.rssi = rssi,
+		.security = security,
+	};
+
+	memcpy(result.ssid, ssid, strlen(ssid));
+	scan_cb(wifi_iface, 0, &result);
+}
+
+void fake_wifi_finish_search(int status)
+{
+	scan_cb(wifi_iface, status, NULL);
+}
+
+void fake_wifi_let_someone_join(void)
+{
+	struct wifi_ap_sta_info info = {0};
+
+	wifi_mgmt_raise_ap_sta_connected_event(wifi_iface, &info);
 }

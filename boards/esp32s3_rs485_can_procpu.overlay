@@ -27,6 +27,7 @@
 		encoder-counts-per-step = <2>;
 
 		display = <&oled>;
+		wifi = <&wifi>; // only used by the version with the web page
 	};
 
 	chosen {
@@ -86,4 +87,11 @@
 		// The display thread starts it, so that a missing display can't hold up the boot.
 		zephyr,deferred-init;
 	};
+};
+
+// The web page's own thread starts it, so that it can't keep the control thread from
+// starting. See dts/bindings/deferred-wifi.yaml.
+&wifi {
+	compatible = "deferred-wifi", "espressif,esp32-wifi";
+	zephyr,deferred-init;
 };

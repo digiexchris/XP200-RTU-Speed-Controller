@@ -64,6 +64,55 @@ ZTEST(commands, test_status)
 	zassert_true(bench.myText.Has("Alarm code: 13\n"));
 	zassert_true(bench.myText.Has("Panel: STOPPED\n"));
 	zassert_true(bench.myText.Has("Longest control pass: 42 ms\n"));
+
+	// Also while the display shows the address.
+	bench.myBackend.mySnapshot.myView.myNetwork.emplace();
+	zassert_true(bench.Run("status"));
+	zassert_true(bench.myText.Has("Panel: STOPPED\n"));
+}
+
+ZTEST(commands, test_status_shows_the_network_and_the_contacts)
+{
+	Bench bench{};
+	bench.myBackend.mySnapshot.myPins.myIsEStopOpen = false;
+	bench.myBackend.mySnapshot.myPins.myIsReverseClosed = true;
+	Spindle::NetworkStatus &network{bench.myBackend.mySnapshot.myNetwork};
+	zassert_true(bench.Run("status", Origin::NewPage));
+	zassert_true(bench.myText.Has("Network: no Wi-Fi\n"), "%s", bench.myText.myText.c_str());
+	zassert_false(bench.myText.Has("Address"));
+	zassert_true(bench.myText.Has("E-stop: closed (released)\n"));
+	zassert_true(bench.myText.Has("Switch at Rev: closed\n"));
+	zassert_true(bench.myText.Has("Jog forward: open\n"));
+
+	network.myMode = Spindle::NetworkMode::Starting;
+	zassert_true(bench.Run("status"));
+	zassert_true(bench.myText.Has("Network: starting\n"));
+
+	network.myName = {'S', 'h', 'o', 'p'};
+	network.myMode = Spindle::NetworkMode::Joining;
+	zassert_true(bench.Run("status"));
+	zassert_true(bench.myText.Has("Network: joining Shop\n"));
+
+	network.myMode = Spindle::NetworkMode::Joined;
+	zassert_true(bench.Run("status"));
+	zassert_true(bench.myText.Has("Network: joined Shop\nAddress: none yet\n"));
+	network.myAddress = {10U, 0U, 0U, 12U};
+	zassert_true(bench.Run("status"));
+	zassert_true(bench.myText.Has("Address: http://10.0.0.12\n"));
+
+	network.myMode = Spindle::NetworkMode::AccessPoint;
+	zassert_true(bench.Run("status"));
+	zassert_true(bench.myText.Has("Network: its own, Shop\n"));
+}
+
+ZTEST(commands, test_status_without_the_drive)
+{
+	Bench bench{};
+	bench.myBackend.myAnswer = Answer::NoReply;
+	zassert_false(bench.Run("status"));
+	zassert_true(bench.myText.Has("Network: no Wi-Fi\n"), "the rest is still there");
+	zassert_true(bench.myText.Has("E-stop: "));
+	zassert_true(bench.myText.Has("Longest control pass"));
 }
 
 ZTEST(commands, test_inputs)
@@ -77,6 +126,8 @@ ZTEST(commands, test_inputs)
 	zassert_true(bench.myText.Has("Switch at Fwd: closed\n"));
 	zassert_true(bench.myText.Has("Switch at Rev: open\n"));
 	zassert_true(bench.myText.Has("Encoder: -14\n"));
+	zassert_true(bench.myText.Has("Next gear: open\n"));
+	zassert_true(bench.myText.Has("Previous gear: open\n"));
 	zassert_equal(bench.myBackend.myAskCount, 0);
 }
 

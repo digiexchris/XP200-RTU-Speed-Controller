@@ -164,3 +164,20 @@ test("reads the answer to changes", () => {
   assert.deepEqual(panel.parseChanges("Parameter Config Drive\nPr061 200 200\nPr066 -300 ?\n"), [{ id: 61, config: 200, drive: 200 }, { id: 66, config: -300, drive: null }]);
   assert.deepEqual(panel.parseChanges("No changes are waiting\n"), []);
 });
+
+test("reads the networks in range", () => {
+  const networks = panel.parseNetworks("-45,secured,Shop\n-70,open,Cafe, next door\n-85,secured,Far\n");
+  assert.deepEqual(networks, [{ name: "Shop", signal: -45, open: false }, { name: "Cafe, next door", signal: -70, open: true }, { name: "Far", signal: -85, open: false }]);
+  assert.deepEqual(networks.map(panel.describeSignal), ["Shop (strong)", "Cafe, next door (fair, no password)", "Far (weak)"]);
+  assert.deepEqual(panel.parseNetworks(""), []);
+});
+
+test("explains which network the panel is on", () => {
+  assert.equal(panel.describeNetwork("joined\n10.0.0.12\nShop"), "The panel has joined Shop. Its address is http://10.0.0.12.");
+  assert.equal(panel.describeNetwork("joined\n\nShop"), "The panel has joined Shop, but has no address yet.");
+  assert.equal(panel.describeNetwork("joining\n\nShop"), "The panel is trying to join Shop.");
+  assert.equal(panel.describeNetwork("access point\n192.168.4.1\nShop"), "The panel has its own network now, XP200-panel, because it couldn't join Shop. It tries again when nobody has used this page for 5 minutes.");
+  assert.equal(panel.describeNetwork("access point\n192.168.4.1\n"), "The panel has its own network now, XP200-panel.");
+  assert.equal(panel.describeNetwork("starting\n\n"), "Wi-Fi is starting.");
+  assert.equal(panel.describeNetwork("none\n\n"), "This firmware has no Wi-Fi, or it doesn't work.");
+});
